@@ -1,5 +1,26 @@
 import mongoose from "mongoose";
 
+// A file that was sent with a message, see lib/files/fileRules.js.
+const FileSchema = new mongoose.Schema(
+  {
+    kind: { type: String, required: true, enum: ["image", "text"] },
+    name: { type: String, required: true },
+
+    // An image as a data URL, or the text of a text file or PDF.
+    data: { type: String },
+    text: { type: String },
+
+    // Room it takes in the model's context, as an estimate.
+    tokens: { type: Number, default: 0 },
+
+    // Only of a PDF.
+    pages: { type: Number },
+  },
+  {
+    _id: false,
+  }
+);
+
 const MessageSchema = new mongoose.Schema(
   {
     role: {
@@ -8,9 +29,18 @@ const MessageSchema = new mongoose.Schema(
       enum: ["user", "assistant", "system"],
     },
 
+    // Can be empty in a message with files.
     content: {
       type: String,
-      required: true,
+      default: "",
+      required() {
+        return !this.files?.length;
+      },
+    },
+
+    files: {
+      type: [FileSchema],
+      default: [],
     },
 
     timestamp: {

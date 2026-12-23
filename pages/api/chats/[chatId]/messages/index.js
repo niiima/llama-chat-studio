@@ -2,9 +2,20 @@ import { dbConnect } from "../../../../../config/db.js";
 import ChatSession from "../../../../../models/ChatSession.js";
 import mongoose from "mongoose";
 import { sendError } from "../../../../../lib/db/sendError.js";
+import { readFiles } from "../../../../../lib/files/fileRules.js";
 
-function titleFrom(content) {
-  const title = content.replace(/\s+/g, " ").trim();
+export const config = {
+  // Images are sent as text inside the JSON.
+  api: { bodyParser: { sizeLimit: "30mb" } },
+};
+
+// MongoDB takes up to 16 MB for a chat. The rest is for answers.
+const MAX_CHAT_SIZE = 15 * 1024 * 1024;
+
+const { calculateObjectSize } = mongoose.mongo.BSON;
+
+function titleFrom({ content, files }) {
+  const title = (content || files?.[0]?.name || "").replace(/\s+/g, " ").trim();
 
   return title.length > 50
     ? `${title.substring(0, 50)}...`
@@ -60,17 +71,33 @@ export default async function handler(req, res) {
     if (req.method === "POST") {
       const {
         role,
-        content,
+        content = "",
         timestamp,
         engine,
         reasoning,
         replaceFrom,
       } = req.body || {};
 
-      if (!role || !content) {
+      const { files, problem } = readFiles(req.body?.files);
+
+      if (problem) {
+        return res.status(400).json({
+          success: false,
+          message: problem,
+        });
+      }
+
+      if (!role || (!content && !files.length)) {
         return res.status(400).json({
           success: false,
           message: "role and content are required",
+        });
+      }
+
+      if (role !== "user" && files.length) {
+        return res.status(400).json({
+          success: false,
+          message: "Files are only allowed for user messages",
         });
       }
 
@@ -139,7 +166,7 @@ export default async function handler(req, res) {
             .slice(0, index)
             .some((message) => message.role === "user") &&
           chat.title ===
-            titleFrom(chat.messages[index].content)
+            titleFrom(chat.messages[index])
         ) {
           chat.title = "New Chat";
         }
@@ -154,6 +181,7 @@ export default async function handler(req, res) {
       chat.messages.push({
         role,
         content,
+        files,
         reasoning:
           role === "assistant"
             ? reasoning || ""
@@ -173,10 +201,21 @@ export default async function handler(req, res) {
         role === "user" &&
         (!chat.title || chat.title === "New Chat")
       ) {
-        chat.title = titleFrom(content);
+        chat.title = titleFrom({ content, files });
       }
 
       chat.updatedAt = new Date();
+
+      if (
+        files.length &&
+        calculateObjectSize(chat.toObject()) > MAX_CHAT_SIZE
+      ) {
+        return res.status(413).json({
+          success: false,
+          message:
+            "This chat has no room for more files. Send them in a new chat.",
+        });
+      }
 
       await chat.save();
 

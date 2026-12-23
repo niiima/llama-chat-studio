@@ -10,10 +10,12 @@ import {
  * A text box with a row of buttons under it. Used to write a new
  * message and to edit an old one.
  *
+ * top: shown above the text.
+ *
  * Enter submits and Shift+Enter starts a new line.
  */
 const MessageBox = forwardRef(function MessageBox(
-  { value, onChange, onSubmit, onKeyDown, children, ...props },
+  { value, onChange, onSubmit, onKeyDown, top, children, ...props },
   ref
 ) {
   const handleKeyDown = (event) => {
@@ -32,6 +34,12 @@ const MessageBox = forwardRef(function MessageBox(
 
   return (
     <InputGroup className="rounded-xl">
+      {top && (
+        <InputGroupAddon align="block-start" className="pt-3">
+          {top}
+        </InputGroupAddon>
+      )}
+
       <InputGroupTextarea
         ref={ref}
         rows={1}

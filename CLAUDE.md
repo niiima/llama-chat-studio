@@ -22,6 +22,8 @@ Do not build in this folder while its dev server is running: both write to `.nex
 - `hooks/useChat.js` runs one answer per chat, so two can run at once. Answers are kept by chat id, and can belong to a chat that is not on screen.
 - `pages/api/generate-chat-completion.js` trims old messages with `lib/chat/buildMessages.js`, then streams JSON lines from `pages/api/OpenAIChatStream.js`. That file is a helper, not a route.
 - `lib/chat/buildSystemPrompt.js` joins the prompts in this order: Act, Mode, project instructions, the chat's system prompt.
+- `lib/files/`: images are shrunk in the browser, and `/api/files` reads the text of PDFs and text files. Both are saved in `files` of a message, see `fileRules.js`. `buildMessages.js` adds them to the prompt and cuts long ones. `pdfLines.js` puts Persian and Arabic lines in reading order.
+- `lib/llama/vision.js` asks llama.cpp which models can see images.
 - `lib/db/sendError.js` answers failed chat and project requests, with a code when MongoDB cannot be reached. `components/ConnectionProblem.js` shows that.
 - `lib/backup/` makes and restores backups. It copies documents as they are, so new schema fields need no change there.
 - `lib/claude/` imports a claude.ai export. The browser reads the ZIP and converts the chats, and `importChats.js` saves them on the server. `source` on a chat or project prevents duplicates. The export format is not documented by Anthropic.

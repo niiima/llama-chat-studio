@@ -4,6 +4,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
 } from "react";
 
 import {
@@ -248,7 +249,13 @@ function Conversation({
   onStop,
   onDismissNotice,
 }) {
-  const { chatId, messages, showReasoning } = pane;
+  const { messages, showReasoning } = pane;
+
+  const addFilesRef = useRef(null);
+  const [isDropTarget, setIsDropTarget] = useState(false);
+
+  const hasFiles = (event) =>
+    event.dataTransfer.types.includes("Files");
 
   const handleEdit = useStableCallback(onEdit);
   const handleRegenerate = useStableCallback(onRegenerate);
@@ -274,7 +281,33 @@ function Conversation({
     !isBusy && !problem && last?.role === "user";
 
   return (
-    <MessageScroller target={target}>
+    <MessageScroller
+      target={target}
+      onDragOver={(event) => {
+        if (!hasFiles(event)) return;
+
+        event.preventDefault();
+        setIsDropTarget(true);
+      }}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          setIsDropTarget(false);
+        }
+      }}
+      onDrop={(event) => {
+        if (!hasFiles(event)) return;
+
+        event.preventDefault();
+        setIsDropTarget(false);
+        addFilesRef.current(event.dataTransfer.files);
+      }}
+    >
+      {isDropTarget && (
+        <div className="pointer-events-none absolute inset-2 z-20 flex items-center justify-center rounded-xl border-2 border-dashed border-ring bg-background/80 text-sm font-medium">
+          Drop images, PDFs or text files here
+        </div>
+      )}
+
       <div className="relative min-h-0 flex-1">
         {isEmpty && (
           <div className="absolute inset-0">
@@ -300,12 +333,9 @@ function Conversation({
               />
             ))}
 
-            {answer?.userContent && (
+            {answer?.edited && (
               <ChatMessage
-                message={{
-                  role: "user",
-                  content: answer.userContent,
-                }}
+                message={{ role: "user", ...answer.edited }}
                 markdown={markdown}
               />
             )}
@@ -359,8 +389,9 @@ function Conversation({
       </div>
 
       <Composer
-        chatId={chatId}
+        pane={pane}
         drafts={drafts}
+        addFilesRef={addFilesRef}
         autoFocus={isFocused}
         isAnswering={Boolean(answer)}
         isBusy={isBusy}

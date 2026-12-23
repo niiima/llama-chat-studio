@@ -7,6 +7,7 @@ import {
 
 import ChatContext from "../context/ChatContext";
 
+import { contextOf } from "../lib/chat/contextSize";
 import { buildSystemPrompt } from "../lib/chat/buildSystemPrompt";
 import { readCompletion } from "../lib/chat/readCompletion";
 import { logError } from "../lib/logError";
@@ -32,7 +33,7 @@ export default function useChat() {
    *
    *   replaceFrom  message on screen that it replaces, with
    *                everything after it
-   *   userContent  edited message that is not saved yet
+   *   edited       { content, files }, not saved yet
    *   reasoning, content
    */
   const [streams, setStreams] = useState({});
@@ -68,6 +69,7 @@ export default function useChat() {
 
   const buildRequest = (source, history) => {
     const { engine, AIstate } = source;
+    const { maxContext, maxReply } = contextOf(source);
 
     const system = buildSystemPrompt({
       mode: AIstate.mode,
@@ -83,9 +85,10 @@ export default function useChat() {
         ...(system
           ? [{ role: "system", content: system }]
           : []),
-        ...history.map(({ role, content }) => ({
+        ...history.map(({ role, content, files }) => ({
           role,
           content,
+          files,
         })),
       ],
 
@@ -106,16 +109,10 @@ export default function useChat() {
       presence_penalty:
         AIstate.presence_penalty ?? 0,
 
-      max_tokens:
-        AIstate.max_response_tokens ??
-        engine.max_response_tokens ??
-        2048,
+      max_tokens: maxReply,
 
       // Used by our API to trim old messages.
-      max_context:
-        AIstate.max_tokens ??
-        engine.maxTokens ??
-        8192,
+      max_context: maxContext,
 
       stream: true,
 
@@ -133,7 +130,7 @@ export default function useChat() {
    * job:
    *   { type: "answer" }                 answer the last message
    *   { type: "regenerate", messageId }  replace an answer
-   *   { type: "edit", messageId, content }
+   *   { type: "edit", messageId, content, files }
    *
    * Regenerate and edit replace saved messages only once there is
    * something to replace them with. A model server that is down
@@ -163,8 +160,8 @@ export default function useChat() {
           job.type === "regenerate" || unsavedEdit
             ? job.messageId
             : undefined,
-        userContent: unsavedEdit
-          ? job.content
+        edited: unsavedEdit
+          ? { content: job.content, files: job.files }
           : undefined,
         reasoning,
         content,
@@ -193,6 +190,7 @@ export default function useChat() {
             replaceFrom: job.messageId,
             role: "user",
             content: job.content,
+            files: job.files,
           });
 
           unsavedEdit = false;
@@ -305,13 +303,13 @@ export default function useChat() {
 
   /*
    * Resolves as soon as the message is saved: true, or false when
-   * it was not, so that the message box can give the text back.
+   * it was not, so that the message box can give everything back.
    */
-  const sendMessage = (source, text) =>
+  const sendMessage = (source, { text, files }) =>
     new Promise((resolve) => {
       const content = text.trim();
 
-      if (!content) {
+      if (!content && !files.length) {
         resolve(false);
         return;
       }
@@ -327,6 +325,7 @@ export default function useChat() {
             chatId,
             role: "user",
             content,
+            files,
           });
         } catch (error) {
           logError("sendMessage:", error);
@@ -369,6 +368,7 @@ export default function useChat() {
         history.push({
           role: "user",
           content: job.content,
+          files: job.files,
         });
       }
 
@@ -384,11 +384,12 @@ export default function useChat() {
   const regenerate = (source, messageId) =>
     run(source, { type: "regenerate", messageId });
 
-  const editMessage = (source, messageId, content) =>
+  const editMessage = (source, messageId, { text, files }) =>
     run(source, {
       type: "edit",
       messageId,
-      content: content.trim(),
+      content: text.trim(),
+      files,
     });
 
   const stop = (chatId) =>

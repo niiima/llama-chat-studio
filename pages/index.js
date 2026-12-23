@@ -331,9 +331,9 @@ export default function MyPage() {
                 isBusy={chatId in streams}
                 isQueued={Object.keys(streams).indexOf(chatId) > 0}
                 notice={notices[chatId]}
-                onSend={(text) => sendMessage(pane, text)}
-                onEdit={(messageId, content) =>
-                  editMessage(pane, messageId, content)
+                onSend={(message) => sendMessage(pane, message)}
+                onEdit={(messageId, message) =>
+                  editMessage(pane, messageId, message)
                 }
                 onRegenerate={(messageId) =>
                   regenerate(pane, messageId)

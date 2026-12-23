@@ -15,11 +15,14 @@ import {
 import ThinkingBlock from "../ThinkingBlock";
 
 import CopyButton from "./CopyButton";
+import FileList from "./FileList";
 import Markdown from "./Markdown";
 import MessageBox from "./MessageBox";
 
-function EditBox({ content, replacesMore, onCancel, onSubmit }) {
-  const [text, setText] = useState(content);
+// onSubmit gets { text, files }.
+function EditBox({ message, replacesMore, onCancel, onSubmit }) {
+  const [text, setText] = useState(message.content);
+  const [files, setFiles] = useState(message.files || []);
   const inputRef = useRef(null);
 
   useEffect(() => {
@@ -29,8 +32,10 @@ function EditBox({ content, replacesMore, onCancel, onSubmit }) {
     input.setSelectionRange(input.value.length, input.value.length);
   }, []);
 
+  const canSubmit = Boolean(text.trim() || files.length);
+
   const submit = () => {
-    if (text.trim()) onSubmit(text);
+    if (canSubmit) onSubmit({ text, files });
   };
 
   return (
@@ -43,6 +48,16 @@ function EditBox({ content, replacesMore, onCancel, onSubmit }) {
         if (event.key === "Escape") onCancel();
       }}
       aria-label="Edit message"
+      top={
+        files.length > 0 && (
+          <FileList
+            files={files}
+            onRemove={(index) =>
+              setFiles(files.filter((_, item) => item !== index))
+            }
+          />
+        )
+      }
     >
       {replacesMore && (
         <span className="text-xs font-normal">
@@ -63,7 +78,7 @@ function EditBox({ content, replacesMore, onCancel, onSubmit }) {
       <Button
         type="button"
         size="sm"
-        disabled={!text.trim()}
+        disabled={!canSubmit}
         onClick={submit}
       >
         Send
@@ -84,12 +99,12 @@ function UserMessage({
   if (isEditing && !disabled) {
     return (
       <EditBox
-        content={message.content}
+        message={message}
         replacesMore={!isLast}
         onCancel={() => setIsEditing(false)}
-        onSubmit={(text) => {
+        onSubmit={(edited) => {
           setIsEditing(false);
-          onEdit(message._id, text);
+          onEdit(message._id, edited);
         }}
       />
     );
@@ -98,15 +113,23 @@ function UserMessage({
   return (
     <Message align="end" data-message-id={message._id}>
       <MessageContent className="gap-1">
-        <Bubble variant="secondary" align="end">
-          <BubbleContent className="px-3.5 py-2.5">
-            <Markdown
-              content={message.content}
-              enabled={markdown}
-              keepBreaks
-            />
-          </BubbleContent>
-        </Bubble>
+        <FileList
+          files={message.files}
+          large
+          className="max-w-[80%] justify-end self-end"
+        />
+
+        {message.content && (
+          <Bubble variant="secondary" align="end">
+            <BubbleContent className="px-3.5 py-2.5">
+              <Markdown
+                content={message.content}
+                enabled={markdown}
+                keepBreaks
+              />
+            </BubbleContent>
+          </Bubble>
+        )}
 
         {message._id && (
           <MessageFooter className="gap-0.5 px-1">
@@ -114,7 +137,9 @@ function UserMessage({
               {formatTime(message.timestamp)}
             </span>
 
-            <CopyButton text={message.content} />
+            {message.content && (
+              <CopyButton text={message.content} />
+            )}
 
             <Button
               type="button"

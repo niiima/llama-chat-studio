@@ -9,6 +9,7 @@ A self-hosted chat app for local language models. It runs on **Next.js** and **R
 **Chat**
 
 - Answers stream in as the model writes them. You can stop one, regenerate the last one, or edit a message and send it again. Resending replaces everything after that message.
+- Send images, PDFs and text files with a message: choose them, paste them, or drop them on the chat. See [Files](#files).
 - Markdown with tables, highlighted code and copy buttons, or plain text.
 - The model's reasoning, when it sends any, can be shown or hidden.
 - Persian and other right-to-left text is detected per message.
@@ -132,6 +133,8 @@ Browser ── Next.js API routes ──┬── MongoDB    chats, messages, pr
 | `/api/projects` | GET, POST | List or create projects |
 | `/api/projects/:projectId` | PATCH, DELETE | Change or delete a project. Its chats are kept |
 | `/api/generate-chat-completion` | POST | Stream an answer |
+| `/api/files` | POST | Read the text in a PDF or text file. Nothing is saved |
+| `/api/vision` | GET | Which models can see images |
 | `/api/import/claude` | POST | Add chats and projects that were read from a Claude export |
 | `/api/backup` | GET, POST | Download a backup, or add what is missing from one |
 
@@ -142,6 +145,15 @@ The answer is a stream with one JSON object per line:
 {"type":"content","content":"Hello"}
 {"type":"done","content":""}
 ```
+
+## Files
+
+- **Images** need a model that can see them. llama.cpp must load it with its matching `mmproj` file, see [the llama.cpp docs](https://github.com/ggml-org/llama.cpp/blob/master/docs/multimodal.md). The app asks the server which models can, and tells you when the chosen one can't. Images are made smaller before they are saved, and lose hidden details such as where a photo was taken.
+- **PDFs and text files**, such as code, CSV and Markdown, work with every model, because only their text is sent. A scanned PDF has no text: send its pages as images. Save a Word document as PDF first.
+
+A file must fit in the model's context, together with the chat and the answer. Of a longer file, the model gets only the beginning, and the message box says so.
+
+A message can have up to 10 files. They are saved inside the chat, so backups include them, and deleting the chat deletes them. A chat holds about 15 MB.
 
 ## Backup and restore
 
@@ -189,7 +201,7 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 Bug reports, ideas and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Ideas that are not built yet: automated tests, file and image attachments, chat import from apps other than Claude, Docker setup, and user accounts.
+Ideas that are not built yet: automated tests, chat import from apps other than Claude, Docker setup, and user accounts.
 
 ## License
 

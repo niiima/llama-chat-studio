@@ -486,6 +486,7 @@ export function ChatProvider({ children }) {
       replaceFrom,
       role,
       content,
+      files,
       timestamp,
       reasoning = "",
       engine,
@@ -497,6 +498,7 @@ export function ChatProvider({ children }) {
       const body = {
         role,
         content,
+        files,
         timestamp:
           timestamp || new Date().toISOString(),
         reasoning:
