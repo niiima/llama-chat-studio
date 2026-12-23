@@ -30,6 +30,11 @@ import {
 
 import ThinkingBlock from "./ThinkingBlock";
 
+import {
+  getDirection,
+  rehypeTextDirection,
+} from "../lib/chat/textDirection";
+
 import styled from "styled-components";
 
 import {
@@ -373,6 +378,10 @@ const ChatScope = styled.div`
 
     outline: none !important;
     box-shadow: none !important;
+
+    /* Each line follows the language it is typed in. */
+    unicode-bidi: plaintext;
+    text-align: start;
   }
 
   .cs-message-input__content-editor::placeholder {
@@ -493,6 +502,8 @@ const FooterAction = styled.button`
   }
 `;
 
+const rehypePlugins = [rehypeTextDirection];
+
 const copyToClipboard = async (text) => {
   try {
     await navigator.clipboard.writeText(text);
@@ -552,7 +563,7 @@ export default function ChatComponent({
           </ConversationIcon>
 
           <ConversationTitleGroup>
-            <ConversationTitle>
+            <ConversationTitle dir="auto">
               {activeChat?.title || "New Chat"}
             </ConversationTitle>
 
@@ -680,9 +691,12 @@ export default function ChatComponent({
                           />
 
                           {msg.content && (
-                            <Typography fontWeight="bold">
+                            <Typography
+                              fontWeight="bold"
+                              dir={getDirection(msg.content) || undefined}
+                            >
                               {isMarkdownFormatEnabled ? (
-                                <ReactMarkdown>
+                                <ReactMarkdown rehypePlugins={rehypePlugins}>
                                   {msg.content}
                                 </ReactMarkdown>
                               ) : (
@@ -734,7 +748,7 @@ export default function ChatComponent({
                       }}
                     >
                       <Message.CustomContent>
-                        <Typography>
+                        <Typography dir={getDirection(prompt) || undefined}>
                           {prompt}
                         </Typography>
                       </Message.CustomContent>
@@ -768,9 +782,11 @@ export default function ChatComponent({
                         />
 
                         {stream.content && (
-                          <Typography>
+                          <Typography
+                            dir={getDirection(stream.content) || undefined}
+                          >
                             {isMarkdownFormatEnabled ? (
-                              <ReactMarkdown>
+                              <ReactMarkdown rehypePlugins={rehypePlugins}>
                                 {stream.content}
                               </ReactMarkdown>
                             ) : (

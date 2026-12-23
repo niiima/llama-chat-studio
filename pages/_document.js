@@ -15,7 +15,7 @@ export default function Document() {
           crossOrigin='true'
         />
         <link
-          href='https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@200&display=swap'
+          href='https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@200&family=Vazirmatn:wght@200..700&display=swap'
           rel='stylesheet'
         />
       </Head>

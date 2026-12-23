@@ -29,7 +29,7 @@ body{
   margin: 0;
   padding: 0;
   overflow: hidden;
-  font-family: 'Chivo Mono', sans-serif;
+  font-family: 'Chivo Mono', 'Vazirmatn', Tahoma, sans-serif;
   justify-content: center;
   align-items: center;
   background: gray; 
@@ -39,7 +39,12 @@ body{
 *:after,
 *:before {
   box-sizing: border-box;
-  font-family: 'Chivo Mono', sans-serif;
+  font-family: 'Chivo Mono', 'Vazirmatn', Tahoma, sans-serif;
+}
+
+/* Persian text: spaces, digits and punctuation from the Persian font too */
+:dir(rtl) {
+  font-family: 'Vazirmatn', Tahoma, sans-serif;
 }
 
 .flex.fill {

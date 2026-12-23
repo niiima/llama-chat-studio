@@ -52,6 +52,7 @@ export default function ConversationList({
       >
         <input
           type="search"
+          dir="auto"
           value={searchText}
           onChange={(event) =>
             setSearchText(

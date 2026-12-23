@@ -607,6 +607,7 @@ export default function ChatControls({
             </FieldLabel>
 
             <Prompt
+              dir="auto"
               value={
                 systemPrompt || ""
               }

@@ -6,6 +6,8 @@ import {
   FiCpu,
 } from "react-icons/fi";
 
+import { getDirection } from "../lib/chat/textDirection";
+
 export default function ThinkingBlock({
   reasoning,
   isStreaming = false,
@@ -68,6 +70,7 @@ export default function ThinkingBlock({
 
       {expanded && (
         <div
+          dir={getDirection(reasoning) || undefined}
           style={{
             padding:
               "0 12px 12px 34px",

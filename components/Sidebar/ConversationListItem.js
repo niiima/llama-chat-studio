@@ -61,6 +61,7 @@ export default function ConversationListItem({
         }}
       >
         <div
+          dir="auto"
           style={{
             overflow: "hidden",
             textOverflow: "ellipsis",
