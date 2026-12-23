@@ -7,6 +7,8 @@ import {
 import ChatContext from "../context/ChatContext";
 import AIContext from "../context/AIContext";
 
+import { buildSystemPrompt } from "../lib/chat/buildSystemPrompt";
+
 export default function useChat({
   activeEngine,
   systemPrompt,
@@ -57,7 +59,11 @@ export default function useChat({
       setStream(null);
 
       const settings = {
-        systemPrompt: systemPrompt || "",
+        systemPrompt: buildSystemPrompt({
+          mode: AIstate.mode,
+          act: AIstate.act,
+          systemPrompt,
+        }),
 
         temperature:
           AIstate.temperature ??
@@ -122,11 +128,10 @@ export default function useChat({
 
         const generationMessages = [];
 
-        if (settings.systemPrompt?.trim()) {
+        if (settings.systemPrompt) {
           generationMessages.push({
             role: "system",
-            content:
-              settings.systemPrompt.trim(),
+            content: settings.systemPrompt,
           });
         }
 
@@ -170,6 +175,12 @@ export default function useChat({
 
               max_tokens:
                 settings.max_response_tokens,
+
+              // Used by our API to trim old messages.
+              max_context:
+                AIstate.max_tokens ??
+                activeEngine.maxTokens ??
+                8192,
 
               stream: true,
 

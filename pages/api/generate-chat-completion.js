@@ -1,4 +1,5 @@
 import { OpenAIChatStream } from "./OpenAIChatStream";
+import { buildMessages } from "../../lib/chat/buildMessages";
 
 export const config = {
   runtime: "edge",
@@ -38,10 +39,14 @@ const handler = async (req) => {
       );
     }
 
-    const { messages, ...rest } = body;
+    const { messages, max_context, ...rest } = body;
 
     const payload = {
-      messages,
+      messages: buildMessages({
+        messages,
+        maxContext: max_context,
+        maxReply: body.max_tokens,
+      }),
       ...rest,
       stream: true,
 
