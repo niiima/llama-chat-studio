@@ -136,13 +136,13 @@ const IconButton = styled.button`
   border-radius: 7px;
 
   border: 1px solid
-    ${({ active }) =>
-      active
+    ${({ $active }) =>
+      $active
         ? "#60a5fa"
         : "#374151"};
 
-  background: ${({ active }) =>
-    active
+  background: ${({ $active }) =>
+    $active
       ? "rgba(96, 165, 250, 0.12)"
       : "#1f2937"};
 
@@ -177,18 +177,18 @@ const Spacer = styled.div`
 const SettingsPanel = styled.div`
   overflow: hidden;
 
-  max-height: ${({ open }) =>
-    open ? "900px" : "0px"};
+  max-height: ${({ $open }) =>
+    $open ? "900px" : "0px"};
 
-  opacity: ${({ open }) =>
-    open ? 1 : 0};
+  opacity: ${({ $open }) =>
+    $open ? 1 : 0};
 
   transition:
     max-height 0.25s ease,
     opacity 0.18s ease;
 
-  border-top: ${({ open }) =>
-    open
+  border-top: ${({ $open }) =>
+    $open
       ? "1px solid #374151"
       : "none"};
 
@@ -327,8 +327,8 @@ const ToggleTrack = styled.span`
 
   border-radius: 999px;
 
-  background: ${({ active }) =>
-    active
+  background: ${({ $active }) =>
+    $active
       ? "#3b82f6"
       : "#4b5563"};
 
@@ -345,8 +345,8 @@ const ToggleThumb = styled.span`
 
   top: 2px;
 
-  left: ${({ active }) =>
-    active ? "15px" : "2px"};
+  left: ${({ $active }) =>
+    $active ? "15px" : "2px"};
 
   width: 13px;
   height: 13px;
@@ -401,8 +401,8 @@ const ToggleLabel = styled.span`
 //             : "pointer",
 //       }}
 //     >
-//       <ToggleTrack active={value}>
-//         <ToggleThumb active={value} />
+//       <ToggleTrack $active={value}>
+//         <ToggleThumb $active={value} />
 //       </ToggleTrack>
 
 //       <ToggleLabel>
@@ -438,8 +438,8 @@ function BooleanControl({
       disabled={disabled}
       onClick={handleClick}
     >
-      <ToggleTrack active={value}>
-        <ToggleThumb active={value} />
+      <ToggleTrack $active={value}>
+        <ToggleThumb $active={value} />
       </ToggleTrack>
 
       <ToggleLabel>{label}</ToggleLabel>
@@ -560,7 +560,7 @@ export default function ChatControls({
         {/* SETTINGS */}
         <IconButton
           type="button"
-          active={settingsOpen}
+          $active={settingsOpen}
           title={
             settingsOpen
               ? "Hide AI settings"
@@ -589,7 +589,7 @@ export default function ChatControls({
 
       {/* EXPANDABLE SETTINGS */}
       <SettingsPanel
-        open={settingsOpen}
+        $open={settingsOpen}
       >
         <SettingsInner>
           <SettingsTitle>

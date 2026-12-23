@@ -15,16 +15,16 @@ const Button = styled.button`
   padding: 0;
 
   border: 1px solid
-    ${({ open }) =>
-      open
+    ${({ $open }) =>
+      $open
         ? "rgba(96, 165, 250, 0.35)"
         : "#374151"};
 
   border-radius: 8px;
 
   background:
-    ${({ open }) =>
-      open
+    ${({ $open }) =>
+      $open
         ? "rgba(96, 165, 250, 0.1)"
         : "#1f2937"};
 
@@ -65,7 +65,7 @@ function HamburgerIcon({
   return (
     <Button
       type="button"
-      open={open}
+      $open={open}
       onClick={handleClick}
       aria-label={
         open

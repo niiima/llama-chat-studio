@@ -83,11 +83,7 @@ export async function OpenAIChatStream(payload, signal) {
         );
       };
 
-      function onParse(event) {
-        if (event.type !== "event") {
-          return;
-        }
-
+      function onEvent(event) {
         const data = event.data;
 
         if (data === "[DONE]") {
@@ -141,7 +137,7 @@ export async function OpenAIChatStream(payload, signal) {
         }
       }
 
-      const parser = createParser(onParse);
+      const parser = createParser({ onEvent });
 
       try {
         for await (const chunk of res.body) {

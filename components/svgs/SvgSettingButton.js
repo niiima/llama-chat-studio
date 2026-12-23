@@ -1,5 +1,5 @@
 import React from "react";
-import { useSpring, animated, animation } from "react-spring";
+import { useSpring, animated, animation } from "@react-spring/web";
 
 export default function SvgSettingButton({ color, backgroundColor }) {
   const fillColor = color || "#fff";

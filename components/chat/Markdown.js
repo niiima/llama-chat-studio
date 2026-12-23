@@ -16,7 +16,7 @@ const remarkPlugins = [remarkGfm];
 const rehypePlugins = [
   rehypeTextDirection,
   // Languages it does not know stay without colors.
-  [rehypeHighlight, { ignoreMissing: true }],
+  rehypeHighlight,
 ];
 
 function textOf(node) {

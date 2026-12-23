@@ -14,9 +14,8 @@ import { ArrowDownIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 /*
- * Same parts and looks as shadcn's message-scroller. That one is
- * built on @shadcn/react, which needs React 19, so the scrolling
- * itself is done here.
+ * Same parts and looks as shadcn's message-scroller, but the
+ * scrolling itself is done here instead of with @shadcn/react.
  *
  * The list follows new text while the reader is at the end, and
  * stays where it is as soon as they scroll up.

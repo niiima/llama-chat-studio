@@ -107,7 +107,7 @@ export default async function handler(req, res) {
             $set: update,
           },
           {
-            new: true,
+            returnDocument: "after",
             runValidators: true,
           }
         ).lean();
