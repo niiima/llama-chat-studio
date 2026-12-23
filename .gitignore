@@ -4,6 +4,8 @@ out
 build
 .DS_Store
 .env
+.env.local
+.env.*.local
 package-lock.json
 .idea
 pnpm-lock.yaml

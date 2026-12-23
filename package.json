@@ -1,8 +1,14 @@
 {
   "name": "collaborative_chat_gpt",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "A self-hosted chat app for local language models, built with Next.js, MongoDB and llama.cpp.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/niiima/llama-chat-studio.git"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
