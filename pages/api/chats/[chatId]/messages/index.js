@@ -2,6 +2,14 @@ import { dbConnect } from "../../../../../config/db.js";
 import ChatSession from "../../../../../models/ChatSession.js";
 import mongoose from "mongoose";
 
+function titleFrom(content) {
+  const title = content.replace(/\s+/g, " ").trim();
+
+  return title.length > 50
+    ? `${title.substring(0, 50)}...`
+    : title;
+}
+
 export default async function handler(req, res) {
   try {
     await dbConnect();
@@ -55,6 +63,7 @@ export default async function handler(req, res) {
         timestamp,
         engine,
         reasoning,
+        replaceFrom,
       } = req.body || {};
 
       if (!role || !content) {
@@ -101,6 +110,43 @@ export default async function handler(req, res) {
       }
 
       // ------------------------------------------
+      // Replace (regenerate, edit and resend)
+      //
+      // Drops the message with this id and all messages
+      // after it. Saved together with the new message, so
+      // the chat never loses messages without a replacement.
+      // ------------------------------------------
+
+      if (replaceFrom) {
+        const index = chat.messages.findIndex(
+          (message) =>
+            message._id.toString() === replaceFrom
+        );
+
+        if (index === -1) {
+          return res.status(409).json({
+            success: false,
+            message:
+              "The message to replace no longer exists",
+          });
+        }
+
+        // An automatic title follows the edited first message.
+        if (
+          role === "user" &&
+          !chat.messages
+            .slice(0, index)
+            .some((message) => message.role === "user") &&
+          chat.title ===
+            titleFrom(chat.messages[index].content)
+        ) {
+          chat.title = "New Chat";
+        }
+
+        chat.messages.splice(index);
+      }
+
+      // ------------------------------------------
       // Save message
       // ------------------------------------------
 
@@ -126,14 +172,7 @@ export default async function handler(req, res) {
         role === "user" &&
         (!chat.title || chat.title === "New Chat")
       ) {
-        const title = content
-          .replace(/\s+/g, " ")
-          .trim();
-
-        chat.title =
-          title.length > 50
-            ? `${title.substring(0, 50)}...`
-            : title;
+        chat.title = titleFrom(content);
       }
 
       chat.updatedAt = new Date();

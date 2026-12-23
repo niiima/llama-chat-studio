@@ -55,21 +55,6 @@ body{
   justify-content: center;
 }
 
-.cs-main-container,
-.cs-chat-container {
-  background: transparent !important;
-  border: none !important;
-}
-
-.cs-message-list {
-  background: transparent !important;
-}
-
-.cs-message__custom-content > * {
-  margin-top: 2px;
-  margin-bottom: 2px;
-}
-
 .scroll-customized::-webkit-scrollbar-track {
     -webkit-box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.3);
     background: linear-gradient(320deg, #11e7df 0%, #39f 50%, #b490ca 100%);

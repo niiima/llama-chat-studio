@@ -1,6 +1,6 @@
 // import "../styles/styles.scss";
 import React from "react";
-import styles from "@chatscope/chat-ui-kit-styles/dist/default/styles.min.css";
+import "../styles/tailwind.css";
 import { ChatProvider } from "../context/ChatContext";
 import { UIContextProvider } from "../context/UIContext";
 import { AIProvider } from "../context/AIContext";

@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -12,6 +13,11 @@ export function ChatProvider({ children }) {
   const [chats, setChats] = useState([]);
   const [activeChatId, setActiveChatId] = useState(null);
   const [activeChat, setActiveChat] = useState(null);
+
+  // The chat on screen now, for work that finishes later.
+  const activeChatIdRef = useRef(null);
+  activeChatIdRef.current = activeChatId;
+
   const [messages, setMessages] = useState([]);
 
   const [isLoadingChats, setIsLoadingChats] = useState(true);
@@ -26,7 +32,7 @@ export function ChatProvider({ children }) {
    * Markdown is a UI preference, not conversation data.
    */
   const [isMarkdownFormatEnabled, setIsMarkdownFormatEnabled] =
-    useState(false);
+    useState(true);
 
   // ==========================================
   // LOAD ALL CHATS
@@ -243,15 +249,24 @@ export function ChatProvider({ children }) {
   // SAVE MESSAGE
   // ==========================================
 
+  /*
+   * chatId: where to save. An answer belongs to the chat it was
+   * asked in, also when another chat is open by the time it is done.
+   *
+   * replaceFrom: id of a message to drop, with everything after it,
+   * before the new message is added.
+   */
   const saveMessage = useCallback(
     async ({
+      chatId = activeChatId,
+      replaceFrom,
       role,
       content,
       timestamp,
       reasoning = "",
       engine,
     }) => {
-      if (!activeChatId) {
+      if (!chatId) {
         throw new Error("No active chat");
       }
 
@@ -264,6 +279,7 @@ export function ChatProvider({ children }) {
           role === "assistant"
             ? reasoning
             : "",
+        replaceFrom,
       };
 
       /*
@@ -274,7 +290,7 @@ export function ChatProvider({ children }) {
       }
 
       const response = await fetch(
-        `/api/chats/${activeChatId}/messages`,
+        `/api/chats/${chatId}/messages`,
         {
           method: "POST",
           headers: {
@@ -294,11 +310,29 @@ export function ChatProvider({ children }) {
 
       const data = await response.json();
 
-      if (data.message) {
-        setMessages((previous) => [
-          ...previous,
-          data.message,
-        ]);
+      const isOnScreen =
+        chatId === activeChatIdRef.current;
+
+      if (data.message && isOnScreen) {
+        setMessages((previous) => {
+          const index = replaceFrom
+            ? previous.findIndex(
+                (item) => item._id === replaceFrom
+              )
+            : -1;
+
+          const kept =
+            index === -1
+              ? previous
+              : previous.slice(0, index);
+
+          return [
+            ...kept.filter(
+              (item) => item._id !== data.message._id
+            ),
+            data.message,
+          ];
+        });
       }
 
       /*
@@ -308,7 +342,7 @@ export function ChatProvider({ children }) {
       if (data.chat) {
         setChats((previous) =>
           previous.map((chat) =>
-            chat._id === activeChatId
+            chat._id === chatId
               ? {
                   ...chat,
                   ...data.chat,
@@ -318,7 +352,7 @@ export function ChatProvider({ children }) {
         );
 
         setActiveChat((previous) =>
-          previous
+          previous?._id === chatId
             ? {
                 ...previous,
                 ...data.chat,

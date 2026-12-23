@@ -110,7 +110,13 @@ export default function MyPage() {
 
   const {
     stream,
+    notice,
     sendMessage,
+    editMessage,
+    regenerate,
+    retry,
+    stop,
+    dismissNotice,
   } = useChat({
     activeEngine,
     activeChat,
@@ -334,21 +340,6 @@ export default function MyPage() {
   };
 
   // ==========================================
-  // SEND
-  // ==========================================
-
-  const handleSubmit = async (content) => {
-    try {
-      await sendMessage(content);
-    } catch (error) {
-      console.error(
-        "Message submission:",
-        error
-      );
-    }
-  };
-
-  // ==========================================
   // RENDER
   // ==========================================
 
@@ -397,9 +388,14 @@ return (
       }}
     >
       <ChatComponent
-        handleSendMessage={handleSubmit}
         stream={stream}
-        prompt=""
+        notice={notice}
+        onSend={sendMessage}
+        onEdit={editMessage}
+        onRegenerate={regenerate}
+        onRetry={retry}
+        onStop={stop}
+        onDismissNotice={dismissNotice}
         isLoadingConversation={
           isLoadingConversation
         }

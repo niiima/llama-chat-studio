@@ -1,6 +1,17 @@
 import { createParser } from "eventsource-parser";
 
-export async function OpenAIChatStream(payload) {
+/*
+ * `signal` belongs to the browser's request. When the user presses
+ * Stop, the request to llama.cpp is aborted too, so that the model
+ * does not keep generating an answer that nobody reads.
+ */
+export async function OpenAIChatStream(payload, signal) {
+  const upstream = new AbortController();
+  const abortUpstream = () => upstream.abort();
+
+  if (signal?.aborted) abortUpstream();
+  signal?.addEventListener("abort", abortUpstream);
+
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
 
@@ -17,6 +28,7 @@ export async function OpenAIChatStream(payload) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify(body),
+      signal: upstream.signal,
     }
   );
 
@@ -34,9 +46,15 @@ export async function OpenAIChatStream(payload) {
     );
   }
 
+  let closed = false;
+
   return new ReadableStream({
+    cancel() {
+      closed = true;
+      abortUpstream();
+    },
+
     async start(controller) {
-      let closed = false;
 
       const closeController = () => {
         if (!closed) {
@@ -158,6 +176,12 @@ export async function OpenAIChatStream(payload) {
           closeController();
         }
       } catch (error) {
+        // Stopped by the user.
+        if (upstream.signal.aborted) {
+          closed = true;
+          return;
+        }
+
         console.error(
           "llama.cpp streaming error:",
           error

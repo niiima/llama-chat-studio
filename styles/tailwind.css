@@ -1,0 +1,322 @@
+/*
+ * Tailwind and the shadcn theme, for the chat screen only.
+ *
+ * Tailwind's global reset (preflight) is left out on purpose: the
+ * sidebar and the settings use styled-components and rely on the
+ * browser defaults. The chat screen gets a small reset of its own,
+ * inside .chat-ui.
+ */
+@layer theme, base, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+
+@source "../components/ui";
+@source "../components/chat";
+@source "../components/ChatComponent.js";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+@theme {
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
+}
+
+@layer base {
+  /* Same colors as the sidebar and the settings. */
+  .chat-ui {
+    --background: #0f172a;
+    --foreground: #e5e7eb;
+    --card: #111827;
+    --primary: #60a5fa;
+    --primary-foreground: #0f172a;
+    --secondary: #1f2937;
+    --secondary-foreground: #f3f4f6;
+    --muted: #1f2937;
+    --muted-foreground: #9ca3af;
+    --destructive: #f87171;
+    --border: #374151;
+    --input: #4b5563;
+    --ring: #60a5fa;
+    --radius: 0.625rem;
+
+    color: var(--foreground);
+    color-scheme: dark;
+    font-weight: 400;
+    line-height: 1.5;
+  }
+
+  .chat-ui *,
+  .chat-ui ::before,
+  .chat-ui ::after {
+    margin: 0;
+    padding: 0;
+    border: 0 solid var(--border);
+  }
+
+  .chat-ui :where(button, textarea) {
+    background: transparent;
+    color: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    letter-spacing: inherit;
+  }
+
+  .chat-ui button {
+    cursor: pointer;
+  }
+
+  .chat-ui svg {
+    display: block;
+  }
+}
+
+@layer components {
+  /* ---------- Answers in Markdown ---------- */
+
+  .chat-markdown {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0;
+    line-height: 1.75;
+    overflow-wrap: anywhere;
+  }
+
+  .chat-markdown > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* What the user typed keeps its line breaks. */
+  .chat-markdown[data-breaks="true"] :is(p, li) {
+    white-space: pre-wrap;
+  }
+
+  .chat-markdown[data-breaks="true"] :is(ul, ol) {
+    white-space: normal;
+  }
+
+  .chat-markdown :is(h1, h2, h3, h4, h5, h6) {
+    margin-top: 0.5rem;
+    color: #f3f4f6;
+    font-size: 1em;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .chat-markdown h1 {
+    font-size: 1.35em;
+  }
+
+  .chat-markdown h2 {
+    font-size: 1.2em;
+  }
+
+  .chat-markdown h3 {
+    font-size: 1.1em;
+  }
+
+  .chat-markdown > :first-child {
+    margin-top: 0;
+  }
+
+  .chat-markdown :is(strong, b, th) {
+    color: #f3f4f6;
+    font-weight: 700;
+  }
+
+  .chat-markdown :is(ul, ol) {
+    padding-inline-start: 1.6em;
+  }
+
+  .chat-markdown ul {
+    list-style: disc;
+  }
+
+  .chat-markdown ol {
+    list-style: decimal;
+  }
+
+  .chat-markdown li + li,
+  .chat-markdown li > :is(ul, ol, p + p) {
+    margin-top: 0.3rem;
+  }
+
+  .chat-markdown li::marker {
+    color: var(--muted-foreground);
+  }
+
+  .chat-markdown .contains-task-list {
+    padding-inline-start: 0.25em;
+    list-style: none;
+  }
+
+  .chat-markdown a {
+    color: #93c5fd;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .chat-markdown blockquote {
+    padding-inline-start: 0.9em;
+    border-inline-start: 3px solid var(--border);
+    color: var(--muted-foreground);
+  }
+
+  .chat-markdown hr {
+    width: 100%;
+    border-top: 1px solid var(--border);
+  }
+
+  .chat-markdown img {
+    max-width: 100%;
+    border-radius: var(--radius-lg);
+  }
+
+  .chat-markdown :not(pre) > code {
+    padding: 0.1em 0.35em;
+    border-radius: 5px;
+    background: #273449;
+    color: #f3f4f6;
+    font-size: 0.9em;
+    unicode-bidi: isolate;
+  }
+
+  .chat-markdown table {
+    width: max-content;
+    min-width: 100%;
+    border-collapse: collapse;
+    line-height: 1.55;
+  }
+
+  .chat-markdown :is(th, td) {
+    max-width: 24rem;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    text-align: start;
+    vertical-align: top;
+    overflow-wrap: break-word;
+  }
+
+  .chat-markdown th {
+    background: var(--muted);
+  }
+
+  .chat-markdown tr:last-child > td {
+    border-bottom: 0;
+  }
+
+  /* ---------- Code colors ---------- */
+
+  .hljs-comment,
+  .hljs-quote {
+    color: #8b98ab;
+    font-style: italic;
+  }
+
+  .hljs-keyword,
+  .hljs-selector-tag,
+  .hljs-literal,
+  .hljs-doctag {
+    color: #c4b5fd;
+  }
+
+  .hljs-string,
+  .hljs-regexp,
+  .hljs-addition {
+    color: #86efac;
+  }
+
+  .hljs-number,
+  .hljs-symbol,
+  .hljs-bullet,
+  .hljs-link {
+    color: #fdba74;
+  }
+
+  .hljs-title,
+  .hljs-section,
+  .hljs-name,
+  .hljs-selector-id,
+  .hljs-selector-class {
+    color: #93c5fd;
+  }
+
+  .hljs-attr,
+  .hljs-attribute,
+  .hljs-variable,
+  .hljs-template-variable,
+  .hljs-property,
+  .hljs-params {
+    color: #7dd3fc;
+  }
+
+  .hljs-built_in,
+  .hljs-type,
+  .hljs-meta {
+    color: #fcd34d;
+  }
+
+  .hljs-deletion {
+    color: #fca5a5;
+  }
+
+  .hljs-emphasis {
+    font-style: italic;
+  }
+
+  .hljs-strong {
+    font-weight: 700;
+  }
+
+  /* ---------- Waiting ---------- */
+
+  .chat-shimmer {
+    background: linear-gradient(
+        90deg,
+        var(--muted-foreground) 40%,
+        #f3f4f6 50%,
+        var(--muted-foreground) 60%
+      )
+      0 0 / 250% 100%;
+    background-clip: text;
+    color: transparent;
+    animation: chat-shimmer 1.8s linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .chat-shimmer {
+      animation: none;
+    }
+  }
+}
+
+@keyframes chat-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: 0 0;
+  }
+}

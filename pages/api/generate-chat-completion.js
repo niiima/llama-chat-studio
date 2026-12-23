@@ -55,7 +55,10 @@ const handler = async (req) => {
       },
     };
 
-    const stream = await OpenAIChatStream(payload);
+    const stream = await OpenAIChatStream(
+      payload,
+      req.signal
+    );
 
     return new Response(stream, {
       status: 200,
@@ -66,6 +69,11 @@ const handler = async (req) => {
       },
     });
   } catch (error) {
+    // Stopped by the user before the answer started.
+    if (req.signal?.aborted) {
+      return new Response(null, { status: 499 });
+    }
+
     console.error(
       "generate-chat-completion:",
       error
