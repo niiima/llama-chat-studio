@@ -5,6 +5,7 @@ import ChatSession from "../../../models/ChatSession.js";
 import Project from "../../../models/Project.js";
 
 import { readProject } from "../../../lib/projects/readProject.js";
+import { sendError } from "../../../lib/db/sendError.js";
 
 export default async function handler(req, res) {
   const { projectId } = req.query;
@@ -70,12 +71,11 @@ export default async function handler(req, res) {
       message: "Method not allowed",
     });
   } catch (error) {
-    console.error(`/api/projects/${projectId}:`, error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Failed to process project request",
-      error: error.message,
-    });
+    return sendError(
+      res,
+      `/api/projects/${projectId}`,
+      error,
+      "Failed to process project request"
+    );
   }
 }

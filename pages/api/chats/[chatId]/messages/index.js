@@ -1,6 +1,7 @@
 import { dbConnect } from "../../../../../config/db.js";
 import ChatSession from "../../../../../models/ChatSession.js";
 import mongoose from "mongoose";
+import { sendError } from "../../../../../lib/db/sendError.js";
 
 function titleFrom(content) {
   const title = content.replace(/\s+/g, " ").trim();
@@ -200,15 +201,11 @@ export default async function handler(req, res) {
       message: "Method not allowed",
     });
   } catch (error) {
-    console.error(
-      "Chat messages API error:",
-      error
+    return sendError(
+      res,
+      "/api/chats/:chatId/messages",
+      error,
+      "Failed to process chat messages request"
     );
-
-    return res.status(500).json({
-      success: false,
-      message: "Failed to process chat messages request",
-      error: error.message,
-    });
   }
 }

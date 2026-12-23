@@ -17,6 +17,7 @@
 @source "../components/Settings";
 @source "../components/ChatComponent.js";
 @source "../components/ChatPanes.js";
+@source "../components/ConnectionProblem.js";
 
 @custom-variant dark (&:where(.dark, .dark *));
 

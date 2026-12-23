@@ -9,6 +9,7 @@ import ChatContext from "../context/ChatContext";
 
 import { buildSystemPrompt } from "../lib/chat/buildSystemPrompt";
 import { readCompletion } from "../lib/chat/readCompletion";
+import { logError } from "../lib/logError";
 
 // Drawing every token separately is slow in long answers.
 const DRAW_INTERVAL = 50;
@@ -210,7 +211,7 @@ export default function useChat() {
       }
     } catch (error) {
       if (!controller.signal.aborted) {
-        console.error("generate:", error);
+        logError("generate:", error);
         failure = error;
       }
     }
@@ -223,6 +224,8 @@ export default function useChat() {
     const keep =
       content.trim() &&
       !(failure && job.type === "regenerate");
+
+    let isSaved = false;
 
     if (keep) {
       try {
@@ -237,8 +240,10 @@ export default function useChat() {
           reasoning,
           engine,
         });
+
+        isSaved = true;
       } catch (error) {
-        console.error("generate:", error);
+        logError("generate:", error);
         failure = error;
       }
     }
@@ -266,7 +271,7 @@ export default function useChat() {
             ? { type: "answer" }
             : job,
         // A partial answer is saved: continue with Regenerate.
-        canRetry: !keep,
+        canRetry: !isSaved,
       });
     }
   };
@@ -324,7 +329,7 @@ export default function useChat() {
             content,
           });
         } catch (error) {
-          console.error("sendMessage:", error);
+          logError("sendMessage:", error);
 
           setNotice(chatId, {
             text: `Your message was not sent. ${error.message}`,

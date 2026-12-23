@@ -25,6 +25,7 @@ A self-hosted chat app for local language models. It runs on **Next.js** and **R
 - Projects group chats and have an icon, a color and shared instructions.
 - Pin, rename, archive, delete, or move a chat to a project.
 - Chats are grouped by date. `Ctrl+K` (`Cmd+K` on a Mac) searches their titles.
+- Back up all chats and projects as one file, and restore them from it. See [Backup and restore](#backup-and-restore).
 
 **Settings**
 
@@ -129,6 +130,7 @@ Browser ── Next.js API routes ──┬── MongoDB    chats, messages, pr
 | `/api/projects` | GET, POST | List or create projects |
 | `/api/projects/:projectId` | PATCH, DELETE | Change or delete a project. Its chats are kept |
 | `/api/generate-chat-completion` | POST | Stream an answer |
+| `/api/backup` | GET, POST | Download a backup, or add what is missing from one |
 
 The answer is a stream with one JSON object per line:
 
@@ -138,11 +140,22 @@ The answer is a stream with one JSON object per line:
 {"type":"done","content":""}
 ```
 
+## Backup and restore
+
+**Back up chats**, below the chat list, downloads every chat and project as one JSON file named `llamachat-backup-<date>.json`. Archived chats are included. Keep a copy on another drive. The file is not encrypted, so store it like the chats themselves, and never add it to git.
+
+**Restore** reads such a file and adds the chats and projects that are missing. That includes ones you deleted after the backup. It never changes or removes what you have now, which means:
+
+- To go back to an older version of a chat, delete the chat first, then restore.
+- If you deleted a project but kept its chats, restoring brings the project back without them. Move them to it again.
+
+It also works on another computer or with an empty database.
+
 ## Troubleshooting
 
 **No answer arrives.** Open `http://127.0.0.1:8080/v1/models`. If it fails, fix llama.cpp first. If it works, check `LLAMA_CPP_URL`, and that the model's `key` matches an id in that list. Restart the app after changing `.env`.
 
-**Chats do not load or save.** Check that MongoDB is running and that `MONGODB_URI` is right.
+**Chats do not load or save.** The app says so when it cannot reach MongoDB, and goes on by itself once it can. On Windows, start **MongoDB Server** in `services.msc`. If it does not start, or stops again, check that the disk is not full. If MongoDB does run, check `MONGODB_URI`.
 
 **A new database field is not saved.** Restart the dev server. Mongoose keeps the old schema until then.
 
@@ -160,7 +173,7 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 Bug reports, ideas and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Ideas that are not built yet: automated tests, file and image attachments, search inside messages, chat import and export, Docker setup, and user accounts.
+Ideas that are not built yet: automated tests, file and image attachments, search inside messages, chat import from other apps, Docker setup, and user accounts.
 
 ## License
 

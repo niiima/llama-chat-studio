@@ -1,6 +1,7 @@
 import { dbConnect } from "../../../config/db.js";
 import ChatSession from "../../../models/ChatSession.js";
 import { projectExists } from "../../../lib/projects/projectExists.js";
+import { sendError } from "../../../lib/db/sendError.js";
 
 export default async function handler(req, res) {
   try {
@@ -90,12 +91,11 @@ export default async function handler(req, res) {
       message: "Method not allowed",
     });
   } catch (error) {
-    console.error("Chat API error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Failed to process chat request",
-      error: error.message,
-    });
+    return sendError(
+      res,
+      "/api/chats",
+      error,
+      "Failed to process chat request"
+    );
   }
 }

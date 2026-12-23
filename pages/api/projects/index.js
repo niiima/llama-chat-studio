@@ -6,6 +6,7 @@ import {
   PROJECT_ICONS,
 } from "../../../lib/projects/projectOptions.js";
 import { readProject } from "../../../lib/projects/readProject.js";
+import { sendError } from "../../../lib/db/sendError.js";
 
 export default async function handler(req, res) {
   try {
@@ -54,12 +55,11 @@ export default async function handler(req, res) {
       message: "Method not allowed",
     });
   } catch (error) {
-    console.error("/api/projects:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Failed to process project request",
-      error: error.message,
-    });
+    return sendError(
+      res,
+      "/api/projects",
+      error,
+      "Failed to process project request"
+    );
   }
 }

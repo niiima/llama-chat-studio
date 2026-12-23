@@ -2,6 +2,7 @@ import { dbConnect } from "../../../config/db.js";
 import ChatSession from "../../../models/ChatSession.js";
 import mongoose from "mongoose";
 import { projectExists } from "../../../lib/projects/projectExists.js";
+import { sendError } from "../../../lib/db/sendError.js";
 
 export default async function handler(req, res) {
   const { chatId } = req.query;
@@ -189,12 +190,11 @@ export default async function handler(req, res) {
       message: "Method not allowed",
     });
   } catch (error) {
-    console.error(`/api/chats/${chatId}:`, error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Failed to process chat request",
-      error: error.message,
-    });
+    return sendError(
+      res,
+      `/api/chats/${chatId}`,
+      error,
+      "Failed to process chat request"
+    );
   }
 }

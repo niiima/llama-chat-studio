@@ -6,6 +6,7 @@ import {
 } from "../model/model";
 
 import ChatContext from "../context/ChatContext";
+import { logError } from "../lib/logError";
 
 /*
  * One of the chats on screen, with the model and the AI settings that
@@ -62,7 +63,7 @@ export default function usePane(paneId) {
     try {
       await updateChatSettings(chatId, settings);
     } catch (error) {
-      console.error("Failed to save chat settings:", error);
+      logError("Failed to save chat settings:", error);
     }
   };
 
@@ -76,7 +77,7 @@ export default function usePane(paneId) {
     try {
       await updateCurrentEngine(chatId, next.key);
     } catch (error) {
-      console.error("Failed to update current engine:", error);
+      logError("Failed to update current engine:", error);
     }
   };
 

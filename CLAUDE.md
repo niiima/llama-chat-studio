@@ -12,7 +12,7 @@ Do not build in this folder while its dev server is running: both write to `.nex
 ## Safety
 
 - The default database, `chatAppDB`, can hold the user's real chats. Test with another `MONGODB_URI`.
-- This repository is public. Never commit `.env`, private chats or licensed fonts.
+- This repository is public. Never commit `.env`, private chats, backups or licensed fonts.
 
 ## How it fits together
 
@@ -22,6 +22,8 @@ Do not build in this folder while its dev server is running: both write to `.nex
 - `hooks/useChat.js` runs one answer per chat, so two can run at once. Answers are kept by chat id, and can belong to a chat that is not on screen.
 - `pages/api/generate-chat-completion.js` trims old messages with `lib/chat/buildMessages.js`, then streams JSON lines from `pages/api/OpenAIChatStream.js`. That file is a helper, not a route.
 - `lib/chat/buildSystemPrompt.js` joins the prompts in this order: Act, Mode, project instructions, the chat's system prompt.
+- `lib/db/sendError.js` answers failed chat and project requests, with a code when MongoDB cannot be reached. `components/ConnectionProblem.js` shows that.
+- `lib/backup/` makes and restores backups. It copies documents as they are, so new schema fields need no change there.
 - `model/` holds the model list. `models/` holds the Mongoose schemas.
 
 ## Easy to get wrong
@@ -30,6 +32,7 @@ Do not build in this folder while its dev server is running: both write to `.nex
 - `key` in `model/model.js` must match the model's id in llama.cpp. `maxTokens` there is the context size, not the reply limit.
 - `SettingsSidebar` stays mounted while closed. Unmounting it resets the generation settings.
 - Tailwind runs without its global reset. shadcn parts need the `chat-ui dark` wrapper.
+- `next dev` covers the page for every `console.error`. Use `logError` for errors that the person is told about.
 - User and model text needs `dir="auto"`.
 - Lock files are ignored by git on purpose.
 

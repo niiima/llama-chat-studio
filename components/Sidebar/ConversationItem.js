@@ -18,6 +18,7 @@ import {
 import { Button } from "@/components/ui/button";
 
 import ProjectIcon from "./ProjectIcon";
+import { logError } from "../../lib/logError";
 
 function RenameBox({ title, onSave, onCancel }) {
   const [text, setText] = useState(title);
@@ -216,7 +217,7 @@ export default function ConversationItem({
     try {
       await action();
     } catch (problem) {
-      console.error(message, problem);
+      logError(message, problem);
       setError(message);
     }
   };

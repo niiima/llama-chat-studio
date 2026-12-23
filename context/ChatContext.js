@@ -7,7 +7,13 @@ import {
   useState,
 } from "react";
 
+import { logError } from "../lib/logError";
+import { responseError } from "../lib/responseError";
+
 const ChatContext = createContext(null);
+
+// How long to wait before another try to reach the database.
+const RETRY_DELAY = 4000;
 
 const OPEN_CHATS_KEY = "open-chats";
 
@@ -61,7 +67,7 @@ function saveOpenChats(ids) {
   }
 }
 
-async function requestProject(path, method, body) {
+async function requestProject(failure, path, method, body) {
   const response = await fetch(`/api/projects${path}`, {
     method,
     headers: {
@@ -70,15 +76,13 @@ async function requestProject(path, method, body) {
     body: body && JSON.stringify(body),
   });
 
-  const data = await response.json().catch(() => ({}));
-
   if (!response.ok) {
-    throw new Error(
-      data.message || "The project was not saved"
-    );
+    throw await failure(response, "The project was not saved");
   }
 
-  return data.project;
+  const { project } = await response.json();
+
+  return project;
 }
 
 export function ChatProvider({ children }) {
@@ -90,7 +94,29 @@ export function ChatProvider({ children }) {
   // Always the newest panes, for work that finishes later.
   const panesRef = useRef(INITIAL_PANES);
 
+  // Until the first time that the chats are here.
   const [isLoadingChats, setIsLoadingChats] = useState(true);
+
+  /*
+   * Set while the chats cannot be loaded or saved, null otherwise:
+   *
+   *   code     "database_unavailable", "app_unavailable" or undefined
+   *   system   where MongoDB has to be started: a Node.js platform
+   *            name, or "remote"
+   *   message
+   */
+  const [connectionProblem, setConnectionProblem] = useState(null);
+
+  // The error for a response that is not ok.
+  const failure = useCallback(async (response, fallback) => {
+    const error = await responseError(response, fallback);
+
+    if (error.code === "database_unavailable") {
+      setConnectionProblem(error);
+    }
+
+    return error;
+  }, []);
 
   /*
    * Global UI preference.
@@ -106,8 +132,6 @@ export function ChatProvider({ children }) {
   // ==========================================
 
   const loadChats = useCallback(async () => {
-    setIsLoadingChats(true);
-
     try {
       /*
        * Together, so that no chat can be used before the
@@ -116,27 +140,31 @@ export function ChatProvider({ children }) {
       const [response, projectsResponse] = await Promise.all([
         fetch("/api/chats"),
         fetch("/api/projects"),
-      ]);
+      ]).catch((cause) => {
+        throw Object.assign(
+          new Error("The app is not answering.", { cause }),
+          { code: "app_unavailable" }
+        );
+      });
 
-      if (!response.ok || !projectsResponse.ok) {
-        throw new Error("Failed to load chats");
+      const failed = [response, projectsResponse].find(
+        ({ ok }) => !ok
+      );
+
+      if (failed) {
+        throw await responseError(failed, "Failed to load chats");
       }
 
       const data = await response.json();
       const projectsData = await projectsResponse.json();
 
       setProjects(projectsData.projects || []);
-
-      const loadedChats = data.chats || [];
-
-      setChats(loadedChats);
-
-      return loadedChats;
-    } catch (error) {
-      console.error("loadChats:", error);
-      throw error;
-    } finally {
+      setChats(data.chats || []);
       setIsLoadingChats(false);
+      setConnectionProblem(null);
+    } catch (error) {
+      setConnectionProblem(error);
+      throw error;
     }
   }, []);
 
@@ -241,7 +269,7 @@ export function ChatProvider({ children }) {
         const response = await fetch(`/api/chats/${chatId}`);
 
         if (!response.ok) {
-          throw new Error("Failed to load conversation");
+          throw await failure(response, "Failed to load conversation");
         }
 
         const { chat } = await response.json();
@@ -262,7 +290,7 @@ export function ChatProvider({ children }) {
         throw error;
       }
     },
-    [fillPane, focusPane, updateOpenChat]
+    [failure, fillPane, focusPane, updateOpenChat]
   );
 
   // Opens a chat next to the one in use.
@@ -309,11 +337,7 @@ export function ChatProvider({ children }) {
       });
 
       if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-
-        throw new Error(
-          data.message || "Failed to create chat"
-        );
+        throw await failure(response, "Failed to create chat");
       }
 
       const data = await response.json();
@@ -331,7 +355,7 @@ export function ChatProvider({ children }) {
 
       return chat;
     },
-    [fillPane]
+    [failure, fillPane]
   );
 
   // ==========================================
@@ -392,11 +416,7 @@ export function ChatProvider({ children }) {
       );
 
       if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-
-        throw new Error(
-          data.message || "Failed to delete chat"
-        );
+        throw await failure(response, "Failed to delete chat");
       }
 
       /*
@@ -412,7 +432,7 @@ export function ChatProvider({ children }) {
 
       return true;
     },
-    [leaveChat]
+    [failure, leaveChat]
   );
 
   // ==========================================
@@ -471,11 +491,7 @@ export function ChatProvider({ children }) {
       );
 
       if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-
-        throw new Error(
-          data.message || "Failed to save message"
-        );
+        throw await failure(response, "Failed to save message");
       }
 
       const data = await response.json();
@@ -526,7 +542,7 @@ export function ChatProvider({ children }) {
 
       return data;
     },
-    [updateOpenChat, mergeOpenChat]
+    [failure, updateOpenChat, mergeOpenChat]
   );
 
   // ==========================================
@@ -573,12 +589,7 @@ export function ChatProvider({ children }) {
       );
 
       if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-
-        throw new Error(
-          data.message ||
-            "Failed to update chat settings"
-        );
+        throw await failure(response, "Failed to update chat settings");
       }
 
       const data = await response.json();
@@ -596,7 +607,7 @@ export function ChatProvider({ children }) {
 
       return data.chat;
     },
-    [mergeOpenChat, updateChatInList]
+    [failure, mergeOpenChat, updateChatInList]
   );
 
   // ==========================================
@@ -630,12 +641,7 @@ export function ChatProvider({ children }) {
       );
 
       if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-
-        throw new Error(
-          data.message ||
-            "Failed to update current engine"
-        );
+        throw await failure(response, "Failed to update current engine");
       }
 
       const data = await response.json();
@@ -652,7 +658,7 @@ export function ChatProvider({ children }) {
 
       return data.chat;
     },
-    [mergeOpenChat, updateChatInList]
+    [failure, mergeOpenChat, updateChatInList]
   );
 
   // ==========================================
@@ -675,11 +681,7 @@ export function ChatProvider({ children }) {
       );
 
       if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-
-        throw new Error(
-          data.message || "Failed to update chat"
-        );
+        throw await failure(response, "Failed to update chat");
       }
 
       const { chat } = await response.json();
@@ -697,7 +699,7 @@ export function ChatProvider({ children }) {
 
       if (changes.archived) await leaveChat(chatId);
     },
-    [updateChatInList, mergeOpenChat, leaveChat]
+    [failure, updateChatInList, mergeOpenChat, leaveChat]
   );
 
   // ==========================================
@@ -707,6 +709,7 @@ export function ChatProvider({ children }) {
   // Without an id it creates the project.
   const saveProject = useCallback(async (projectId, fields) => {
     const project = await requestProject(
+      failure,
       projectId ? `/${projectId}` : "",
       projectId ? "PATCH" : "POST",
       fields
@@ -721,11 +724,11 @@ export function ChatProvider({ children }) {
     );
 
     return project;
-  }, []);
+  }, [failure]);
 
   // The chats in it are kept, without a project.
   const deleteProject = useCallback(async (projectId) => {
-    await requestProject(`/${projectId}`, "DELETE");
+    await requestProject(failure, `/${projectId}`, "DELETE");
 
     const release = (chat) =>
       chat?.projectId === projectId
@@ -741,7 +744,7 @@ export function ChatProvider({ children }) {
       a: { ...previous.a, chat: release(previous.a.chat) },
       b: { ...previous.b, chat: release(previous.b.chat) },
     }));
-  }, [updatePanes]);
+  }, [failure, updatePanes]);
 
   // ==========================================
   // INITIAL LOAD
@@ -749,12 +752,38 @@ export function ChatProvider({ children }) {
 
   useEffect(() => {
     loadChats().catch((error) => {
-      console.error(
-        "Initial chat loading:",
-        error
-      );
+      logError("Initial chat loading:", error);
     });
   }, [loadChats]);
+
+  // Goes on by itself once MongoDB runs. Each failure starts it again.
+  useEffect(() => {
+    if (!connectionProblem) return;
+
+    const timer = setTimeout(
+      () => loadChats().catch(() => {}),
+      RETRY_DELAY
+    );
+
+    return () => clearTimeout(timer);
+  }, [connectionProblem, loadChats]);
+
+  // Then the chats that could not be opened before are.
+  useEffect(() => {
+    if (connectionProblem) return;
+
+    const { order, ...current } = panesRef.current;
+
+    order.forEach((paneId) => {
+      const { chatId, chat, isLoading } = current[paneId];
+
+      if (!chatId || chat || isLoading) return;
+
+      openChat(chatId, paneId).catch((error) => {
+        logError("Opening a chat again:", error);
+      });
+    });
+  }, [connectionProblem, openChat]);
 
   const isRestored = useRef(false);
 
@@ -773,7 +802,7 @@ export function ChatProvider({ children }) {
 
     const open = (chatId, paneId) =>
       openChat(chatId, paneId).catch((error) => {
-        console.error("Initial chat opening:", error);
+        logError("Initial chat opening:", error);
       });
 
     if (isFirst) {
@@ -812,6 +841,8 @@ export function ChatProvider({ children }) {
       chats,
       projects,
       isLoadingChats,
+      connectionProblem,
+      loadChats,
 
       panes,
       focusPane,
@@ -837,6 +868,8 @@ export function ChatProvider({ children }) {
       chats,
       projects,
       isLoadingChats,
+      connectionProblem,
+      loadChats,
       panes,
       focusPane,
       closePane,

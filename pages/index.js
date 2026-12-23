@@ -4,11 +4,13 @@ import Head from "next/head";
 
 import ChatPanes from "../components/ChatPanes";
 import ChatComponent from "../components/ChatComponent";
+import ConnectionProblem from "../components/ConnectionProblem";
 
 import ChatContext, { otherPane } from "../context/ChatContext.js";
 import UIContext from "../context/UIContext.js";
 
 import Sidebar from "../components/Sidebar/Sidebar.js";
+import BackupBar from "../components/Sidebar/BackupBar.js";
 import ConversationList from "../components/Sidebar/ConversationList.js";
 import ProjectDialog from "../components/Sidebar/ProjectDialog.js";
 import ProjectStrip from "../components/Sidebar/ProjectStrip.js";
@@ -17,6 +19,7 @@ import SettingsSidebar from "../components/Settings/SettingsSidebar.js";
 
 import useChat from "../hooks/useChat";
 import usePane from "../hooks/usePane";
+import { logError } from "../lib/logError";
 
 // The settings a new chat takes over from the chat in use.
 function copySettings({ engine, AIstate, systemPrompt }, isSameProject) {
@@ -50,6 +53,8 @@ export default function MyPage() {
   const {
     chats,
     isLoadingChats,
+    connectionProblem,
+    loadChats,
 
     panes,
     closePane,
@@ -108,7 +113,7 @@ export default function MyPage() {
     closeDrawer();
 
     openChat(chatId).catch((error) => {
-      console.error("handleSelectChat:", error);
+      logError("handleSelectChat:", error);
     });
   };
 
@@ -116,7 +121,7 @@ export default function MyPage() {
     closeDrawer();
 
     openChatBeside(chatId).catch((error) => {
-      console.error("handleOpenBeside:", error);
+      logError("handleOpenBeside:", error);
     });
   };
 
@@ -149,7 +154,7 @@ export default function MyPage() {
         projectId
       );
     } catch (error) {
-      console.error("handleNewChat:", error);
+      logError("handleNewChat:", error);
     }
   };
 
@@ -177,7 +182,7 @@ export default function MyPage() {
         );
       }
     } catch (error) {
-      console.error("handleNewChatBeside:", error);
+      logError("handleNewChatBeside:", error);
     }
   };
 
@@ -187,7 +192,7 @@ export default function MyPage() {
 
       setView("chats");
     } catch (error) {
-      console.error("handleUnarchive:", error);
+      logError("handleUnarchive:", error);
     }
   };
 
@@ -217,11 +222,36 @@ export default function MyPage() {
 
   const isSplit = panes.order.length > 1;
 
+  const head = (
+    <Head>
+      <title>LlamaChat Studio</title>
+    </Head>
+  );
+
+  // Without any chats loaded, there is nothing else to show.
+  if (connectionProblem && isLoadingChats) {
+    return (
+      <>
+        {head}
+        <ConnectionProblem
+          problem={connectionProblem}
+          onRetry={loadChats}
+        />
+      </>
+    );
+  }
+
   return (
     <>
-      <Head>
-        <title>LlamaChat Studio</title>
-      </Head>
+      {head}
+
+      {connectionProblem && (
+        <ConnectionProblem
+          isBanner
+          problem={connectionProblem}
+          onRetry={loadChats}
+        />
+      )}
 
       <Sidebar
         strip={
@@ -258,6 +288,8 @@ export default function MyPage() {
           onUpdateChat={updateChatDetails}
           onDeleteChat={handleDeleteChat}
         />
+
+        <BackupBar onReload={loadChats} />
       </Sidebar>
 
       {projectDialog && (

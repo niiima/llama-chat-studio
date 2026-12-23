@@ -9,3 +9,6 @@ build
 package-lock.json
 .idea
 pnpm-lock.yaml
+
+# Backups hold private chats
+llamachat-backup-*

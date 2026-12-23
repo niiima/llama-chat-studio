@@ -12,6 +12,7 @@ import {
   PROJECT_COLORS,
   PROJECT_ICONS,
 } from "../../lib/projects/projectOptions";
+import { logError } from "../../lib/logError";
 
 import ProjectIcon from "./ProjectIcon";
 
@@ -46,7 +47,7 @@ export default function ProjectDialog({
       await action();
       onClose();
     } catch (problem) {
-      console.error("ProjectDialog:", problem);
+      logError("ProjectDialog:", problem);
       setError(problem.message);
       setBusy(false);
     }
