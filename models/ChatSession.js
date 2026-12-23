@@ -105,6 +105,12 @@ const ChatSessionSchema = new mongoose.Schema({
     default: "New Chat",
   },
 
+  // Kept at the top of the sidebar.
+  pinned: {
+    type: Boolean,
+    default: false,
+  },
+
   createdAt: {
     type: Date,
     default: Date.now,

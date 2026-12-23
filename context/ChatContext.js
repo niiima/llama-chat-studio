@@ -493,23 +493,20 @@ export function ChatProvider({ children }) {
   );
 
   // ==========================================
-  // UPDATE TITLE
+  // UPDATE TITLE OR PIN
   // ==========================================
 
-  const updateChatTitle = useCallback(
-    async (title) => {
-      if (!activeChatId) return;
-
+  // changes: { title } or { pinned }, for any chat in the list.
+  const updateChatDetails = useCallback(
+    async (chatId, changes) => {
       const response = await fetch(
-        `/api/chats/${activeChatId}`,
+        `/api/chats/${chatId}`,
         {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({
-            title,
-          }),
+          body: JSON.stringify(changes),
         }
       );
 
@@ -517,26 +514,26 @@ export function ChatProvider({ children }) {
         const data = await response.json().catch(() => ({}));
 
         throw new Error(
-          data.message ||
-            "Failed to update chat title"
+          data.message || "Failed to update chat"
         );
       }
 
-      const data = await response.json();
+      const { chat } = await response.json();
 
-      if (data.chat) {
-        setActiveChat(data.chat);
+      const details = {
+        title: chat.title,
+        pinned: Boolean(chat.pinned),
+      };
 
-        updateChatInList({
-          _id: data.chat._id,
-          title: data.chat.title,
-          updatedAt: data.chat.updatedAt,
-        });
-      }
+      updateChatInList({ _id: chatId, ...details });
 
-      return data.chat;
+      setActiveChat((previous) =>
+        previous?._id === chatId
+          ? { ...previous, ...details }
+          : previous
+      );
     },
-    [activeChatId, updateChatInList]
+    [updateChatInList]
   );
 
   // ==========================================
@@ -595,7 +592,7 @@ export function ChatProvider({ children }) {
       updateChatInList,
       updateActiveChatSettings,
       updateCurrentEngine,
-      updateChatTitle,
+      updateChatDetails,
 
       clearChat,
 
@@ -625,7 +622,7 @@ export function ChatProvider({ children }) {
       updateChatInList,
       updateActiveChatSettings,
       updateCurrentEngine,
-      updateChatTitle,
+      updateChatDetails,
       clearChat,
       isMarkdownFormatEnabled,
     ]

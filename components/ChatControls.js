@@ -16,13 +16,13 @@ const Wrapper = styled.div`
   width: 100%;
   flex-shrink: 0;
 
-  border-top: 1px solid #374151;
+  border-top: 1px solid var(--app-line);
 
-  background: #111827;
+  background: var(--app-panel);
 
   backdrop-filter: blur(12px);
 
-  color: #f3f4f6;
+  color: var(--app-text);
 `;
 
 const Toolbar = styled.div`
@@ -37,7 +37,7 @@ const Toolbar = styled.div`
 
   overflow-x: auto;
 
-  color: #f3f4f6;
+  color: var(--app-text);
 `;
 
 const Control = styled.div`
@@ -48,13 +48,13 @@ const Control = styled.div`
 
   min-width: 0;
 
-  color: #f3f4f6;
+  color: var(--app-text);
 `;
 
 const Label = styled.span`
   font-size: 0.66rem;
 
-  color: #9ca3af;
+  color: var(--app-muted);
 
   white-space: nowrap;
 `;
@@ -65,7 +65,9 @@ const SelectWrapper = styled.div`
   display: inline-flex;
   align-items: center;
 
-  color: #f9fafb;
+  min-width: 0;
+
+  color: var(--app-text);
 
   svg {
     position: absolute;
@@ -74,7 +76,7 @@ const SelectWrapper = styled.div`
 
     pointer-events: none;
 
-    color: #9ca3af;
+    color: var(--app-muted);
 
     opacity: 1;
   }
@@ -83,13 +85,13 @@ const SelectWrapper = styled.div`
 const Select = styled.select`
   appearance: none;
 
-  border: 1px solid #374151;
+  border: 1px solid var(--app-line);
 
   border-radius: 7px;
 
-  background: #1f2937;
+  background: var(--app-raised);
 
-  color: #f9fafb;
+  color: var(--app-text);
 
   padding: 6px 25px 6px 8px;
 
@@ -99,32 +101,37 @@ const Select = styled.select`
 
   cursor: pointer;
 
+  width: 100%;
   max-width: 220px;
+
+  text-overflow: ellipsis;
 
   color-scheme: dark;
 
   &:hover {
-    border-color: #4b5563;
+    border-color: var(--app-line-strong);
 
-    background: #273449;
+    background: var(--app-hover);
   }
 
   &:focus {
-    border-color: #60a5fa;
+    border-color: var(--app-accent);
 
-    box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.2);
+    box-shadow: 0 0 0 1px rgba(242, 184, 75, 0.2);
   }
 
   option {
-    background: #1f2937;
+    background: var(--app-raised);
 
-    color: #f9fafb;
+    color: var(--app-text);
   }
 `;
 
 const IconButton = styled.button`
   width: 32px;
   height: 32px;
+
+  flex-shrink: 0;
 
   display: inline-flex;
 
@@ -138,15 +145,15 @@ const IconButton = styled.button`
   border: 1px solid
     ${({ $active }) =>
       $active
-        ? "#60a5fa"
-        : "#374151"};
+        ? "var(--app-accent)"
+        : "var(--app-line)"};
 
   background: ${({ $active }) =>
     $active
-      ? "rgba(96, 165, 250, 0.12)"
-      : "#1f2937"};
+      ? "rgba(242, 184, 75, 0.12)"
+      : "var(--app-raised)"};
 
-  color: #f3f4f6;
+  color: var(--app-text);
 
   cursor: pointer;
 
@@ -156,9 +163,9 @@ const IconButton = styled.button`
     color 0.15s ease;
 
   &:hover {
-    background: #273449;
+    background: var(--app-hover);
 
-    border-color: #4b5563;
+    border-color: var(--app-line-strong);
 
     color: #ffffff;
   }
@@ -189,18 +196,18 @@ const SettingsPanel = styled.div`
 
   border-top: ${({ $open }) =>
     $open
-      ? "1px solid #374151"
+      ? "1px solid var(--app-line)"
       : "none"};
 
-  background: #111827;
+  background: var(--app-panel);
 
-  color: #f3f4f6;
+  color: var(--app-text);
 `;
 
 const SettingsInner = styled.div`
   padding: 10px 10px 14px;
 
-  color: #f3f4f6;
+  color: var(--app-text);
 `;
 
 const SettingsTitle = styled.div`
@@ -216,10 +223,10 @@ const SettingsTitle = styled.div`
 
   font-weight: 600;
 
-  color: #d1d5db;
+  color: var(--app-text-soft);
 
   svg {
-    color: #9ca3af;
+    color: var(--app-muted);
   }
 `;
 
@@ -232,7 +239,7 @@ const Prompt = styled.textarea`
 
   resize: vertical;
 
-  border: 1px solid #374151;
+  border: 1px solid var(--app-line);
 
   border-radius: 7px;
 
@@ -246,43 +253,43 @@ const Prompt = styled.textarea`
 
   outline: none;
 
-  background: #1f2937;
+  background: var(--app-raised);
 
-  color: #f9fafb;
+  color: var(--app-text);
 
-  caret-color: #f9fafb;
+  caret-color: var(--app-text);
 
   color-scheme: dark;
 
   &::placeholder {
-    color: #6b7280;
+    color: var(--app-muted);
 
     opacity: 1;
   }
 
   &:hover {
-    border-color: #4b5563;
+    border-color: var(--app-line-strong);
   }
 
   &:focus {
-    border-color: #60a5fa;
+    border-color: var(--app-accent);
 
     box-shadow:
       0 0 0 1px
-      rgba(96, 165, 250, 0.2);
+      rgba(242, 184, 75, 0.2);
   }
 `;
 
 const Field = styled.div`
   min-width: 0;
 
-  color: #f3f4f6;
+  color: var(--app-text);
 `;
 
 const FieldLabel = styled.div`
   font-size: 0.65rem;
 
-  color: #9ca3af;
+  color: var(--app-muted);
 
   margin-bottom: 3px;
 `;
@@ -298,7 +305,7 @@ const Toggle = styled.button`
 
   background: transparent;
 
-  color: #e5e7eb;
+  color: var(--app-text);
 
   padding: 3px 0;
 
@@ -329,8 +336,8 @@ const ToggleTrack = styled.span`
 
   background: ${({ $active }) =>
     $active
-      ? "#3b82f6"
-      : "#4b5563"};
+      ? "var(--app-accent)"
+      : "var(--app-line-strong)"};
 
   box-shadow:
     inset 0 0 0 1px
@@ -366,7 +373,7 @@ const ToggleThumb = styled.span`
 const ToggleLabel = styled.span`
   font-size: 0.72rem;
 
-  color: #d1d5db;
+  color: var(--app-text-soft);
 
   white-space: nowrap;
 `;

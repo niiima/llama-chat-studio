@@ -9,7 +9,7 @@ import {
 import {
   CircleAlertIcon,
   CpuIcon,
-  MessageSquareIcon,
+  PanelLeftIcon,
   XIcon,
 } from "lucide-react";
 
@@ -29,8 +29,10 @@ import {
 } from "@/components/ui/message-scroller";
 
 import ChatContext from "../context/ChatContext";
+import UIContext from "../context/UIContext";
 
 import ChatControls from "./ChatControls";
+import Logo from "./Logo";
 import ChatMessage from "./chat/ChatMessage";
 import Composer from "./chat/Composer";
 
@@ -51,16 +53,28 @@ function ChatHeader({
   isMarkdownEnabled,
   onToggleMarkdown,
 }) {
+  const { asideExpanded, setAsideExpanded } =
+    useContext(UIContext);
+
   const label = isMarkdownEnabled
     ? "Show plain text"
     : "Show formatted text";
 
   return (
-    <header className="flex h-13 shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-3.5">
+    <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border px-3.5">
       <div className="flex min-w-0 items-center gap-2.5">
-        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-[#93c5fd]">
-          <MessageSquareIcon className="size-4" />
-        </div>
+        {!asideExpanded && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            title="Show sidebar"
+            aria-label="Show sidebar"
+            onClick={() => setAsideExpanded(true)}
+          >
+            <PanelLeftIcon />
+          </Button>
+        )}
 
         <div className="min-w-0">
           <div
@@ -86,7 +100,7 @@ function ChatHeader({
         aria-pressed={isMarkdownEnabled}
         title={label}
         aria-label={label}
-        className="aria-pressed:text-[#93c5fd]"
+        className="aria-pressed:text-[var(--app-accent-soft)]"
         onClick={onToggleMarkdown}
       >
         <BsMarkdown />
@@ -99,11 +113,9 @@ function EmptyState({ title, children }) {
   return (
     <div className="flex h-full items-center justify-center p-8">
       <div className="max-w-md text-center">
-        <div className="mx-auto mb-3.5 flex size-12 items-center justify-center rounded-xl border border-border bg-muted text-[#93c5fd]">
-          <MessageSquareIcon className="size-5" />
-        </div>
+        <Logo className="mx-auto mb-4 h-20 w-auto" />
 
-        <h3 className="text-base font-semibold">{title}</h3>
+        <h3 className="text-lg font-bold">{title}</h3>
 
         <p className="mt-1.5 text-sm text-muted-foreground">
           {children}
@@ -188,6 +200,8 @@ function Conversation({
 
   const last = visible[visible.length - 1];
 
+  const isEmpty = !last && !answer && !problem;
+
   // Also after a reload, when the notice itself is gone.
   const isUnanswered =
     !isLoading && !problem && last?.role === "user";
@@ -195,6 +209,15 @@ function Conversation({
   return (
     <MessageScroller>
       <div className="relative min-h-0 flex-1">
+        {isEmpty && (
+          <div className="absolute inset-0">
+            <EmptyState title="What do you want to ask?">
+              Choose a model below, then write your
+              message.
+            </EmptyState>
+          </div>
+        )}
+
         <MessageScrollerViewport>
           <MessageScrollerContent className="mx-auto w-full max-w-3xl px-4 py-6">
             {visible.map((message, index) => (
@@ -338,14 +361,16 @@ export default function ChatComponent({
 
         <div className="min-h-0 flex-1">
           {isLoadingConversation ? (
-            <EmptyState title="Loading conversation">
-              Restoring your messages and conversation
-              settings...
-            </EmptyState>
+            <p
+              role="status"
+              className="p-8 text-center text-sm text-muted-foreground"
+            >
+              Loading chat…
+            </p>
           ) : !activeChatId ? (
-            <EmptyState title="Start a conversation">
-              Create a new chat from the sidebar, choose
-              your model and start talking.
+            <EmptyState title="No chat open">
+              Press New chat in the sidebar, then choose a
+              model below.
             </EmptyState>
           ) : (
             <Conversation

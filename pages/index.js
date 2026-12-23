@@ -17,13 +17,12 @@ import UIContext from "../context/UIContext.js";
 import Sidebar from "../components/Sidebar/Sidebar.js";
 import ConversationList from "../components/Sidebar/ConversationList.js";
 
-import Header from "../components/Header/Header.js";
-
 import useChat from "../hooks/useChat";
 
 export default function MyPage() {
   const {
     asideExpanded,
+    closeAsideIfNarrow,
   } = useContext(UIContext);
 
   const {
@@ -37,6 +36,7 @@ export default function MyPage() {
     createChat,
     selectChat,
     deleteChat,
+    updateChatDetails,
 
     updateActiveChatSettings,
     updateCurrentEngine,
@@ -127,7 +127,29 @@ export default function MyPage() {
   // NEW CHAT
   // ==========================================
 
+  const handleSelectChat = (chatId) => {
+    closeAsideIfNarrow();
+
+    selectChat(chatId).catch((error) => {
+      console.error("handleSelectChat:", error);
+    });
+  };
+
   const handleNewChat = async () => {
+    closeAsideIfNarrow();
+
+    // One empty chat is enough.
+    const current = chats.find(
+      (chat) => chat._id === activeChatId
+    );
+
+    if (
+      current?.messagesCount === 0 &&
+      stream?.chatId !== activeChatId
+    ) {
+      return;
+    }
+
     if (!activeEngine?.key) {
       console.error(
         "Cannot create chat without an engine"
@@ -346,46 +368,25 @@ export default function MyPage() {
 return (
   <>
     <Head>
-      <title>AI Assistant</title>
+      <title>LlamaChat Studio</title>
     </Head>
 
-    <Header />
-
-    <Sidebar show={asideExpanded}>
+    <Sidebar>
       <ConversationList
         chats={chats}
         activeChatId={activeChatId}
+        answeringChatId={stream?.chatId}
         loading={isLoadingChats}
         onNewChat={handleNewChat}
-        onSelectChat={selectChat}
+        onSelectChat={handleSelectChat}
+        onUpdateChat={updateChatDetails}
         onDeleteChat={deleteChat}
       />
     </Sidebar>
 
     <main
-      style={{
-        position: "fixed",
-
-        top: "56px",
-        right: 0,
-        bottom: 0,
-
-        left: asideExpanded
-          ? "300px"
-          : "0px",
-
-        transition: "left 0.25s ease",
-
-        display: "flex",
-        flexDirection: "column",
-
-        minWidth: 0,
-        minHeight: 0,
-
-        overflow: "hidden",
-
-        background: "#0f172a",
-      }}
+      className="app-main"
+      data-aside={asideExpanded}
     >
       <ChatComponent
         stream={stream}

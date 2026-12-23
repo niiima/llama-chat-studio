@@ -51,9 +51,12 @@ export default async function handler(req, res) {
     if (req.method === "PATCH") {
       const body = req.body || {};
 
-      const update = {
-        updatedAt: new Date(),
-      };
+      const update = {};
+
+      // A new title or pin does not make an old chat recent.
+      if (body.currentEngine || body.settings) {
+        update.updatedAt = new Date();
+      }
 
       // ------------------------------------------
       // Title
@@ -61,6 +64,14 @@ export default async function handler(req, res) {
 
       if (typeof body.title === "string") {
         update.title = body.title.trim() || "New Chat";
+      }
+
+      // ------------------------------------------
+      // Pinned
+      // ------------------------------------------
+
+      if (typeof body.pinned === "boolean") {
+        update.pinned = body.pinned;
       }
 
       // ------------------------------------------

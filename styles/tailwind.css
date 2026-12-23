@@ -1,10 +1,10 @@
 /*
- * Tailwind and the shadcn theme, for the chat screen only.
+ * Tailwind and the shadcn theme, for the chat screen and the
+ * sidebar.
  *
  * Tailwind's global reset (preflight) is left out on purpose: the
- * sidebar and the settings use styled-components and rely on the
- * browser defaults. The chat screen gets a small reset of its own,
- * inside .chat-ui.
+ * settings use styled-components and rely on the browser defaults.
+ * The rest gets a small reset of its own, inside .chat-ui.
  */
 @layer theme, base, components, utilities;
 
@@ -13,6 +13,7 @@
 
 @source "../components/ui";
 @source "../components/chat";
+@source "../components/Sidebar";
 @source "../components/ChatComponent.js";
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -41,21 +42,21 @@
 }
 
 @layer base {
-  /* Same colors as the sidebar and the settings. */
+  /* The colors themselves are in GlobalStyles. */
   .chat-ui {
-    --background: #0f172a;
-    --foreground: #e5e7eb;
-    --card: #111827;
-    --primary: #60a5fa;
-    --primary-foreground: #0f172a;
-    --secondary: #1f2937;
-    --secondary-foreground: #f3f4f6;
-    --muted: #1f2937;
-    --muted-foreground: #9ca3af;
+    --background: var(--app-bg);
+    --foreground: var(--app-text);
+    --card: var(--app-panel);
+    --primary: var(--app-accent);
+    --primary-foreground: #1a1d3a;
+    --secondary: var(--app-raised);
+    --secondary-foreground: var(--app-text);
+    --muted: var(--app-raised);
+    --muted-foreground: var(--app-muted);
     --destructive: #f87171;
-    --border: #374151;
-    --input: #4b5563;
-    --ring: #60a5fa;
+    --border: var(--app-line);
+    --input: var(--app-line-strong);
+    --ring: var(--app-accent);
     --radius: 0.625rem;
 
     color: var(--foreground);
@@ -72,7 +73,7 @@
     border: 0 solid var(--border);
   }
 
-  .chat-ui :where(button, textarea) {
+  .chat-ui :where(button, input, textarea) {
     background: transparent;
     color: inherit;
     font-size: inherit;
@@ -91,6 +92,11 @@
 }
 
 @layer components {
+  .chat-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
   /* ---------- Answers in Markdown ---------- */
 
   .chat-markdown {
@@ -118,7 +124,7 @@
 
   .chat-markdown :is(h1, h2, h3, h4, h5, h6) {
     margin-top: 0.5rem;
-    color: #f3f4f6;
+    color: var(--app-text);
     font-size: 1em;
     font-weight: 700;
     line-height: 1.4;
@@ -141,7 +147,7 @@
   }
 
   .chat-markdown :is(strong, b, th) {
-    color: #f3f4f6;
+    color: var(--app-text);
     font-weight: 700;
   }
 
@@ -172,7 +178,7 @@
   }
 
   .chat-markdown a {
-    color: #93c5fd;
+    color: var(--app-accent-soft);
     text-decoration: underline;
     text-underline-offset: 3px;
   }
@@ -196,8 +202,8 @@
   .chat-markdown :not(pre) > code {
     padding: 0.1em 0.35em;
     border-radius: 5px;
-    background: #273449;
-    color: #f3f4f6;
+    background: var(--app-hover);
+    color: var(--app-text);
     font-size: 0.9em;
     unicode-bidi: isolate;
   }
@@ -295,7 +301,7 @@
     background: linear-gradient(
         90deg,
         var(--muted-foreground) 40%,
-        #f3f4f6 50%,
+        var(--app-text) 50%,
         var(--muted-foreground) 60%
       )
       0 0 / 250% 100%;

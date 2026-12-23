@@ -205,7 +205,7 @@ export default function ChatSettingsControl() {
       style={{
         width: "100%",
         position: "relative",
-        color: "#e5e7eb",
+        color: "var(--app-text)",
       }}
     >
       {/* Custom header / auto-hide control */}
@@ -216,10 +216,10 @@ export default function ChatSettingsControl() {
           justifyContent: "space-between",
           minHeight: 38,
           padding: "0 10px",
-          background: "#111827",
-          border: "1px solid #374151",
+          background: "var(--app-panel)",
+          border: "1px solid var(--app-line)",
           borderRadius: collapsed ? 8 : "8px 8px 0 0",
-          color: "#f9fafb",
+          color: "var(--app-text)",
           boxSizing: "border-box",
         }}
       >
@@ -242,7 +242,7 @@ export default function ChatSettingsControl() {
             padding: 0,
             border: 0,
             background: "transparent",
-            color: "#f9fafb",
+            color: "var(--app-text)",
             cursor: "pointer",
             fontSize: 13,
             fontWeight: 600,
@@ -257,8 +257,8 @@ export default function ChatSettingsControl() {
               alignItems: "center",
               justifyContent: "center",
               borderRadius: 4,
-              background: "#374151",
-              color: "#f9fafb",
+              background: "var(--app-line)",
+              color: "var(--app-text)",
               fontSize: 13,
               flexShrink: 0,
             }}
@@ -274,7 +274,7 @@ export default function ChatSettingsControl() {
             display: "flex",
             alignItems: "center",
             gap: 6,
-            color: "#d1d5db",
+            color: "var(--app-text-soft)",
             fontSize: 11,
             cursor: "pointer",
             userSelect: "none",
@@ -290,7 +290,7 @@ export default function ChatSettingsControl() {
               setAutoHide(event.target.checked);
             }}
             style={{
-              accentColor: "#3b82f6",
+              accentColor: "var(--app-accent)",
               cursor: "pointer",
             }}
           />
@@ -304,7 +304,7 @@ export default function ChatSettingsControl() {
           className="chat-settings-leva"
           style={{
             width: "100%",
-            border: "1px solid #374151",
+            border: "1px solid var(--app-line)",
             borderTop: 0,
             borderRadius: "0 0 8px 8px",
             overflow: "hidden",

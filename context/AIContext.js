@@ -22,7 +22,6 @@ export function AIProvider({ children }) {
     ...AISettings,
   });
 
-  const [activeRoute, setActiveRoute] = useState(0);
 
   /**
    * Update AI settings without replacing the whole state.
@@ -103,15 +102,12 @@ export function AIProvider({ children }) {
       activeEngine,
       setActiveEngine,
       changeEngine,
-      activeRoute,
-      setActiveRoute,
     }),
     [
       AIstate,
       setAIState,
       activeEngine,
       changeEngine,
-      activeRoute,
     ]
   );
 

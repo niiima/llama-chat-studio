@@ -1,84 +1,72 @@
-import React from "react";
-import styled from "styled-components";
-import { useSpring, animated } from "@react-spring/web";
+import { useContext, useEffect } from "react";
 
-const SIDEBAR_WIDTH = 300;
+import { PanelLeftIcon } from "lucide-react";
 
-const Wrapper = styled(animated.aside)`
-  position: fixed;
+import { Button } from "@/components/ui/button";
 
-  top: 56px;
-  left: 0;
+import UIContext from "../../context/UIContext";
 
-  width: ${SIDEBAR_WIDTH}px;
-  height: calc(100svh - 56px);
+import Logo from "../Logo";
 
-  z-index: 150;
+export default function Sidebar({ children }) {
+  const {
+    asideExpanded,
+    setAsideExpanded,
+    closeAsideIfNarrow,
+  } = useContext(UIContext);
 
-  display: flex;
-  flex-direction: column;
+  useEffect(() => {
+    if (!asideExpanded) return;
 
-  box-sizing: border-box;
+    const handleKeyDown = (event) => {
+      // Escape in a text box there cancels the typing instead.
+      if (event.key === "Escape" && !event.defaultPrevented) {
+        closeAsideIfNarrow();
+      }
+    };
 
-  overflow: hidden;
+    document.addEventListener("keydown", handleKeyDown);
 
-  background: #111827;
-  color: #f3f4f6;
-
-  border-right: 1px solid #374151;
-
-  & > div {
-    width: 100%;
-    height: 100%;
-
-    box-sizing: border-box;
-
-    overflow-y: auto;
-
-    padding: 12px 10px 16px;
-
-    scrollbar-width: thin;
-    scrollbar-color: #374151 transparent;
-  }
-
-  & > div::-webkit-scrollbar {
-    width: 6px;
-  }
-
-  & > div::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  & > div::-webkit-scrollbar-thumb {
-    background: #374151;
-    border-radius: 999px;
-  }
-
-  & > div::-webkit-scrollbar-thumb:hover {
-    background: #4b5563;
-  }
-`;
-
-export default function Sidebar({
-  show,
-  children,
-}) {
-  const style = useSpring({
-    transform: show
-      ? "translateX(0)"
-      : `translateX(-${SIDEBAR_WIDTH}px)`,
-
-    opacity: show ? 1 : 0,
-
-    config: {
-      tension: 280,
-      friction: 30,
-    },
-  });
+    return () =>
+      document.removeEventListener("keydown", handleKeyDown);
+  }, [asideExpanded, closeAsideIfNarrow]);
 
   return (
-    <Wrapper style={style}>
-      <div>{children}</div>
-    </Wrapper>
+    <div className="chat-ui dark">
+      {asideExpanded && (
+        <div
+          className="fixed inset-0 z-140 bg-black/50 md:hidden"
+          onClick={closeAsideIfNarrow}
+        />
+      )}
+
+      <aside
+        aria-label="Chats"
+        inert={!asideExpanded}
+        data-open={asideExpanded}
+        className="fixed inset-y-0 left-0 z-150 flex w-[min(300px,85vw)] -translate-x-full flex-col border-r border-border bg-card transition-transform duration-200 data-[open=true]:translate-x-0 motion-reduce:transition-none"
+      >
+        <div className="flex h-14 shrink-0 items-center gap-2.5 pr-2 pl-4">
+          <Logo className="h-8 w-auto shrink-0" />
+
+          <span className="min-w-0 flex-1 truncate text-[0.95rem] font-bold">
+            LlamaChat Studio
+          </span>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            title="Hide sidebar"
+            aria-label="Hide sidebar"
+            onClick={() => setAsideExpanded(false)}
+          >
+            <PanelLeftIcon />
+          </Button>
+        </div>
+
+        {children}
+      </aside>
+    </div>
   );
 }

@@ -12,7 +12,21 @@ const GlobalStyles = createGlobalStyle`
 }
 
 :root {
-    color-scheme: light dark;
+    color-scheme: dark;
+
+    /* The colors of the app. Used by the chat screen, the
+       sidebar and the settings. */
+    --app-bg: #151831;
+    --app-panel: #0f1122;
+    --app-raised: #232746;
+    --app-hover: #2c3158;
+    --app-line: #2e3358;
+    --app-line-strong: #4a5085;
+    --app-text: #ecebf5;
+    --app-text-soft: #cfd0e3;
+    --app-muted: #a2a5c6;
+    --app-accent: #f2b84b;
+    --app-accent-soft: #f7d08a;
 }
 
 
@@ -29,22 +43,50 @@ body{
   margin: 0;
   padding: 0;
   overflow: hidden;
-  font-family: 'Chivo Mono', 'Vazirmatn', Tahoma, sans-serif;
+  font-family: 'Vazirmatn', 'Segoe UI', Tahoma, sans-serif;
   justify-content: center;
   align-items: center;
-  background: gray; 
+  background: var(--app-bg);
+  color: var(--app-text);
   }
 
 *,
 *:after,
 *:before {
   box-sizing: border-box;
-  font-family: 'Chivo Mono', 'Vazirmatn', Tahoma, sans-serif;
+  font-family: 'Vazirmatn', 'Segoe UI', Tahoma, sans-serif;
 }
 
-/* Persian text: spaces, digits and punctuation from the Persian font too */
-:dir(rtl) {
-  font-family: 'Vazirmatn', Tahoma, sans-serif;
+code,
+code *,
+pre,
+kbd {
+  font-family: 'Chivo Mono', 'Vazirmatn', Consolas, monospace;
+}
+
+.app-main {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--app-bg);
+  transition: left 0.2s ease;
+}
+
+/* On a narrow screen the sidebar covers the chat instead. */
+@media (min-width: 768px) {
+  .app-main[data-aside="true"] {
+    left: 300px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-main {
+    transition: none;
+  }
 }
 
 .flex.fill {

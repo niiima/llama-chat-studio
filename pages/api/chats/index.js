@@ -12,7 +12,7 @@ export default async function handler(req, res) {
     if (req.method === "GET") {
       const chats = await ChatSession.find({})
         .select(
-          "_id title currentEngine createdAt updatedAt messages"
+          "_id title pinned currentEngine createdAt updatedAt messages"
         )
         .sort({ updatedAt: -1 })
         .lean();
@@ -20,6 +20,7 @@ export default async function handler(req, res) {
       const chatList = chats.map((chat) => ({
         _id: chat._id.toString(),
         title: chat.title,
+        pinned: Boolean(chat.pinned),
         currentEngine: chat.currentEngine,
         createdAt: chat.createdAt,
         updatedAt: chat.updatedAt,
@@ -58,6 +59,7 @@ export default async function handler(req, res) {
         chat: {
           _id: chat._id.toString(),
           title: chat.title,
+          pinned: chat.pinned,
           currentEngine: chat.currentEngine,
           createdAt: chat.createdAt,
           updatedAt: chat.updatedAt,
