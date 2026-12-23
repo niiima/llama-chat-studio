@@ -1,0 +1,44 @@
+name: Check
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Tests and build (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest version in package.json, and a newer one.
+        node: ["22.12", "24"]
+
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          # Off, because there is no lock file in this repository.
+          package-manager-cache: false
+
+      # Not "npm ci", which needs a lock file.
+      - run: npm install --no-audit --no-fund
+
+      - run: npm test
+
+      - run: npm run build

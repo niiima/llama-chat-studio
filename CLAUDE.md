@@ -5,7 +5,10 @@ Local chat app: Next.js (Pages Router), React 19, JavaScript, MongoDB through Mo
 ## Commands
 
 - `npm run dev`: development server
-- `npm run build`: the only automated check. There are no tests or lint rules.
+- `npm test`: tests for `lib/`, with the test runner of Node.js. They need no database or model.
+- `npm run build`: production build. There are no lint rules.
+
+GitHub runs both for pull requests, see `.github/workflows/check.yml`.
 
 Do not build in this folder while its dev server is running: both write to `.next`.
 
@@ -38,8 +41,5 @@ Do not build in this folder while its dev server is running: both write to `.nex
 - Tailwind runs without its global reset. shadcn parts need the `chat-ui dark` wrapper.
 - `next dev` covers the page for every `console.error`. Use `logError` for errors that the person is told about.
 - User and model text needs `dir="auto"`.
-- Lock files are ignored by git on purpose.
-
-## Leftover code
-
-Nothing uses these, so do not copy from them: `models/ChatMessage.js`, `model/Content.js`, `utils/`, `components/Atoms`, `Buttons`, `Inputs`, `Lists`, `Loadings` and `controls`, `lib/chat/chatTitle.js`, `lib/chat/sanitizeMessage.js`, and the API routes `clear` and `test` under `/api/chats/:chatId`.
+- Files in `lib/` that tests import need the `.js` ending in their own imports. Next.js works without it, Node.js does not.
+- Lock files are ignored by git on purpose, so GitHub installs with `npm install`, not `npm ci`.

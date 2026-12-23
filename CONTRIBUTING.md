@@ -53,9 +53,18 @@ Add a package only when it clearly saves work, and say why in the pull request. 
 
 ## Check your change
 
-There are no automated tests or lint rules yet. Tests for the functions in `lib/` would be a good first contribution.
+Run both of these. GitHub runs them too when you open a pull request.
 
-Until then, run `npm run build`, stopping the dev server first, and try what your change touches:
+```bash
+npm test
+npm run build
+```
+
+Stop the dev server before you build. The tests need no database, model or `.env` file.
+
+The tests are in `tests/` and cover the functions in `lib/`. Add one when you change what such a function does. Use made-up text in them, never a real chat. In files that a test imports, write the `.js` ending in imports, because Node.js needs it.
+
+The screen, the API routes and the database have no automated tests, so try what your change touches:
 
 - **Chat:** send, stop, regenerate, and edit an earlier message.
 - **Two chats:** open a second chat to the side, send in both, and close one while it answers.

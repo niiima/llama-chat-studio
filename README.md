@@ -121,6 +121,7 @@ Browser ── Next.js API routes ──┬── MongoDB    chats, messages, pr
 | `model/model.js` | The list of models |
 | `models/` | Mongoose schemas |
 | `styles/` | Tailwind, global styles and theme |
+| `tests/` | Tests for `lib/`, run with `npm test` |
 
 ### API
 
@@ -201,7 +202,7 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 Bug reports, ideas and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Ideas that are not built yet: automated tests, chat import from apps other than Claude, Docker setup, and user accounts.
+Ideas that are not built yet: chat import from apps other than Claude, Docker setup, and user accounts.
 
 ## License
 
