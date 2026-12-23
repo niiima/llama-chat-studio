@@ -63,3 +63,5 @@ Until then, run `npm run build`, stopping the dev server first, and try what you
 - **Layout:** a narrow window, a resized sidebar, and a message in Persian or Arabic.
 
 Say in the pull request what you tried and what you could not.
+
+Contributions are accepted under the [MIT license](LICENSE) of this project.

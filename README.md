@@ -156,4 +156,4 @@ Ideas that are not built yet: automated tests, file and image attachments, searc
 
 ## License
 
-The license is being settled, and there is no `LICENSE` file yet.
+[MIT](LICENSE)
