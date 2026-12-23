@@ -1,5 +1,4 @@
 import {
-  useCallback,
   useContext,
   useEffect,
   useRef,
@@ -7,7 +6,6 @@ import {
 } from "react";
 
 import ChatContext from "../context/ChatContext";
-import AIContext from "../context/AIContext";
 
 import { buildSystemPrompt } from "../lib/chat/buildSystemPrompt";
 import { readCompletion } from "../lib/chat/readCompletion";
@@ -15,58 +13,70 @@ import { readCompletion } from "../lib/chat/readCompletion";
 // Drawing every token separately is slow in long answers.
 const DRAW_INTERVAL = 50;
 
-export default function useChat({
-  activeEngine,
-  systemPrompt,
-}) {
-  const {
-    activeChatId,
-    activeChat,
-    activeProject,
-    messages,
-    saveMessage,
-    setIsLoading,
-  } = useContext(ChatContext);
-
-  const { AIstate } = useContext(AIContext);
+/*
+ * The answers. Each chat can have one at a time, and it goes on when
+ * the chat leaves the screen. Two chats can be answered together: a
+ * model server that does one at a time lets the second one wait.
+ *
+ * source, the first argument of the actions, is what usePane returns:
+ * the chat, its messages, its model and its settings.
+ */
+export default function useChat() {
+  const { saveMessage } = useContext(ChatContext);
 
   /*
-   * The answer being generated. It is kept apart from
-   * ChatContext.messages and saved when generation ends.
+   * The answers being generated, by chat id and oldest first. They are
+   * kept apart from the saved messages until generation ends. An entry
+   * is null until the user's own message is saved, then:
    *
-   *   chatId       the chat it belongs to
    *   replaceFrom  message on screen that it replaces, with
    *                everything after it
    *   userContent  edited message that is not saved yet
    *   reasoning, content
    */
-  const [stream, setStream] = useState(null);
+  const [streams, setStreams] = useState({});
 
-  // Why there is no (complete) answer: { chatId, text, job }
-  const [notice, setNotice] = useState(null);
+  // Why there is no (complete) answer, by chat id: { text, job }
+  const [notices, setNotices] = useState({});
 
-  // One generation at a time.
-  const abortRef = useRef(null);
+  // One AbortController for each entry in streams.
+  const controllers = useRef(new Map());
 
-  useEffect(() => () => abortRef.current?.abort(), []);
+  useEffect(() => {
+    const running = controllers.current;
 
-  const enableThinking =
-    activeChat?.settings?.enableThinking ?? true;
+    return () =>
+      running.forEach((controller) => controller.abort());
+  }, []);
+
+  const setStream = (chatId, stream) =>
+    setStreams((previous) => ({
+      ...previous,
+      [chatId]: stream,
+    }));
+
+  const setNotice = (chatId, notice) =>
+    setNotices((previous) => ({
+      ...previous,
+      [chatId]: notice,
+    }));
 
   // ==========================================
   // REQUEST
   // ==========================================
 
-  const buildRequest = (history) => {
+  const buildRequest = (source, history) => {
+    const { engine, AIstate } = source;
+
     const system = buildSystemPrompt({
       mode: AIstate.mode,
       act: AIstate.act,
-      projectInstructions: activeProject?.instructions,
-      systemPrompt,
+      projectInstructions: source.project?.instructions,
+      systemPrompt: source.systemPrompt,
     });
 
     return {
-      model: activeEngine.key,
+      model: engine.key,
 
       messages: [
         ...(system
@@ -80,14 +90,14 @@ export default function useChat({
 
       temperature:
         AIstate.temperature ??
-        activeEngine.temperature ??
+        engine.temperature ??
         0.6,
 
       top_p:
-        AIstate.top_p ?? activeEngine.top_p ?? 0.95,
+        AIstate.top_p ?? engine.top_p ?? 0.95,
 
       top_k:
-        AIstate.top_k ?? activeEngine.top_k ?? 40,
+        AIstate.top_k ?? engine.top_k ?? 40,
 
       frequency_penalty:
         AIstate.frequency_penalty ?? 0,
@@ -97,19 +107,19 @@ export default function useChat({
 
       max_tokens:
         AIstate.max_response_tokens ??
-        activeEngine.max_response_tokens ??
+        engine.max_response_tokens ??
         2048,
 
       // Used by our API to trim old messages.
       max_context:
         AIstate.max_tokens ??
-        activeEngine.maxTokens ??
+        engine.maxTokens ??
         8192,
 
       stream: true,
 
       chat_template_kwargs: {
-        enable_thinking: enableThinking,
+        enable_thinking: source.enableThinking,
       },
     };
   };
@@ -128,9 +138,14 @@ export default function useChat({
    * something to replace them with. A model server that is down
    * must not cost the user their conversation.
    */
-  const generate = async (job, history, controller) => {
-    const chatId = activeChatId;
-    const engine = activeEngine.key;
+  const generate = async (
+    source,
+    job,
+    history,
+    controller
+  ) => {
+    const { chatId } = source;
+    const engine = source.engine.key;
     const isEdit = job.type === "edit";
 
     // The edited message is saved when the answer starts.
@@ -142,8 +157,7 @@ export default function useChat({
     let drawnAt = 0;
 
     const draw = () =>
-      setStream({
-        chatId,
+      setStream(chatId, {
         replaceFrom:
           job.type === "regenerate" || unsavedEdit
             ? job.messageId
@@ -155,7 +169,7 @@ export default function useChat({
         content,
       });
 
-    setNotice(null);
+    setNotice(chatId, null);
     draw();
 
     try {
@@ -166,7 +180,7 @@ export default function useChat({
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify(buildRequest(history)),
+          body: JSON.stringify(buildRequest(source, history)),
           signal: controller.signal,
         }
       );
@@ -244,8 +258,7 @@ export default function useChat({
     }
 
     if (text) {
-      setNotice({
-        chatId,
+      setNotice(chatId, {
         text,
         // After an edit is saved, only its answer is missing.
         job:
@@ -256,29 +269,28 @@ export default function useChat({
         canRetry: !keep,
       });
     }
-
-    setStream(null);
   };
 
-  // Runs one piece of work, unless another one is running.
-  const exclusively = async (work) => {
-    if (abortRef.current) return false;
+  // Runs one piece of work for a chat, unless it already has some.
+  const exclusively = async ({ chatId, engine }, work) => {
+    if (controllers.current.has(chatId)) return false;
 
-    if (!activeChatId || !activeEngine?.key) {
-      console.error("No active chat or engine");
+    if (!chatId || !engine?.key) {
+      console.error("No chat or engine");
       return false;
     }
 
     const controller = new AbortController();
 
-    abortRef.current = controller;
-    setIsLoading(true);
+    controllers.current.set(chatId, controller);
+    setStream(chatId, null);
 
     try {
       return await work(controller);
     } finally {
-      abortRef.current = null;
-      setIsLoading(false);
+      controllers.current.delete(chatId);
+
+      setStreams(({ [chatId]: done, ...others }) => others);
     }
   };
 
@@ -290,7 +302,7 @@ export default function useChat({
    * Resolves as soon as the message is saved: true, or false when
    * it was not, so that the message box can give the text back.
    */
-  const sendMessage = (text) =>
+  const sendMessage = (source, text) =>
     new Promise((resolve) => {
       const content = text.trim();
 
@@ -299,11 +311,11 @@ export default function useChat({
         return;
       }
 
-      exclusively(async (controller) => {
-        const chatId = activeChatId;
+      exclusively(source, async (controller) => {
+        const { chatId, messages } = source;
         let saved;
 
-        setNotice(null);
+        setNotice(chatId, null);
 
         try {
           saved = await saveMessage({
@@ -314,8 +326,7 @@ export default function useChat({
         } catch (error) {
           console.error("sendMessage:", error);
 
-          setNotice({
-            chatId,
+          setNotice(chatId, {
             text: `Your message was not sent. ${error.message}`,
             canRetry: false,
           });
@@ -326,6 +337,7 @@ export default function useChat({
         resolve(true);
 
         await generate(
+          source,
           { type: "answer" },
           [...messages, saved.message],
           controller
@@ -333,8 +345,10 @@ export default function useChat({
       }).finally(() => resolve(false));
     });
 
-  const run = (job) =>
-    exclusively((controller) => {
+  const run = (source, job) =>
+    exclusively(source, (controller) => {
+      const { messages } = source;
+
       const index =
         job.type === "answer"
           ? messages.length
@@ -353,35 +367,33 @@ export default function useChat({
         });
       }
 
-      return generate(job, history, controller);
+      return generate(source, job, history, controller);
     });
 
-  const retry = () =>
-    run(notice?.job || { type: "answer" });
+  const retry = (source) =>
+    run(
+      source,
+      notices[source.chatId]?.job || { type: "answer" }
+    );
 
-  const regenerate = (messageId) =>
-    run({ type: "regenerate", messageId });
+  const regenerate = (source, messageId) =>
+    run(source, { type: "regenerate", messageId });
 
-  const editMessage = (messageId, content) =>
-    run({
+  const editMessage = (source, messageId, content) =>
+    run(source, {
       type: "edit",
       messageId,
       content: content.trim(),
     });
 
-  const stop = useCallback(
-    () => abortRef.current?.abort(),
-    []
-  );
+  const stop = (chatId) =>
+    controllers.current.get(chatId)?.abort();
 
-  const dismissNotice = useCallback(
-    () => setNotice(null),
-    []
-  );
+  const dismissNotice = (chatId) => setNotice(chatId, null);
 
   return {
-    stream,
-    notice,
+    streams,
+    notices,
     sendMessage,
     editMessage,
     regenerate,

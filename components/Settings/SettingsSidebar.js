@@ -228,23 +228,14 @@ function Options({ items }) {
 }
 
 /*
- * The AI settings, on the right. It stays in the page while closed:
- * the generation settings would start from the defaults again.
+ * The AI settings of the chat in use, on the right. It stays in the
+ * page while closed, and keeps the generation settings of both chats:
+ * they would start from the defaults again.
  */
 export default function SettingsSidebar({
-  systemPrompt,
-  onSystemPromptChange,
-  onSystemPromptBlur,
-
-  mode,
-  act,
-  onModeChange,
-  onActChange,
-
-  enableThinking,
-  showReasoning,
-  onThinkingChange,
-  onShowReasoningChange,
+  panes,
+  focused,
+  isSplit,
 }) {
   const {
     settingsOpen,
@@ -290,9 +281,20 @@ export default function SettingsSidebar({
       >
         <div className="chat-ui dark">
           <div className="flex h-14 items-center gap-2 border-b border-border pr-2 pl-3.5">
-            <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">
-              AI settings
-            </h2>
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate text-sm font-semibold">
+                AI settings
+              </h2>
+
+              {isSplit && (
+                <p
+                  dir="auto"
+                  className="truncate text-left text-xs text-muted-foreground"
+                >
+                  {focused.chat?.title || "New Chat"}
+                </p>
+              )}
+            </div>
 
             <Button
               type="button"
@@ -313,11 +315,11 @@ export default function SettingsSidebar({
 
             <Prompt
               dir="auto"
-              value={systemPrompt || ""}
+              value={focused.systemPrompt}
               onChange={(event) =>
-                onSystemPromptChange(event.target.value)
+                focused.setSystemPrompt(event.target.value)
               }
-              onBlur={onSystemPromptBlur}
+              onBlur={focused.saveSystemPrompt}
               placeholder="Define the behavior, personality and instructions for this conversation..."
             />
           </Field>
@@ -326,9 +328,9 @@ export default function SettingsSidebar({
             <FieldLabel>Mode</FieldLabel>
 
             <Select
-              value={mode || ""}
+              value={focused.AIstate.mode || ""}
               onChange={(event) =>
-                onModeChange(event.target.value)
+                focused.changeMode(event.target.value)
               }
             >
               <Options items={modes} />
@@ -339,9 +341,9 @@ export default function SettingsSidebar({
             <FieldLabel>Act</FieldLabel>
 
             <Select
-              value={act || ""}
+              value={focused.AIstate.act || ""}
               onChange={(event) =>
-                onActChange(event.target.value)
+                focused.changeAct(event.target.value)
               }
             >
               <Options items={acts} />
@@ -351,18 +353,24 @@ export default function SettingsSidebar({
           <div>
             <BooleanControl
               label="Thinking"
-              value={enableThinking}
-              onChange={onThinkingChange}
+              value={focused.enableThinking}
+              onChange={focused.changeThinking}
             />
 
             <BooleanControl
               label="Show reasoning"
-              value={showReasoning}
-              onChange={onShowReasoningChange}
+              value={focused.showReasoning}
+              onChange={focused.changeShowReasoning}
             />
           </div>
 
-          <ChatSettingsControl />
+          {Object.values(panes).map((pane) => (
+            <ChatSettingsControl
+              key={pane.paneId}
+              pane={pane}
+              isShown={pane === focused}
+            />
+          ))}
         </Body>
 
         <ResizeHandle

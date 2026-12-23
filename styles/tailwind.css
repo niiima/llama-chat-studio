@@ -16,6 +16,7 @@
 @source "../components/Sidebar";
 @source "../components/Settings";
 @source "../components/ChatComponent.js";
+@source "../components/ChatPanes.js";
 
 @custom-variant dark (&:where(.dark, .dark *));
 

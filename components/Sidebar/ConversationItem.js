@@ -6,6 +6,7 @@ import {
   ArchiveIcon,
   ArchiveRestoreIcon,
   CheckIcon,
+  Columns2Icon,
   FolderInputIcon,
   PencilIcon,
   PinIcon,
@@ -185,13 +186,16 @@ function describe(chat) {
   ].join("\n");
 }
 
+// active: the chat in use. open: that one, or the one next to it.
 export default function ConversationItem({
   chat,
   projects,
   showProject,
   active,
+  open,
   answering,
   onSelect,
+  onOpenBeside,
   onUpdate,
   onDelete,
 }) {
@@ -251,7 +255,8 @@ export default function ConversationItem({
       ) : (
         <div
           data-active={active}
-          className="group/item relative flex h-9 items-center rounded-lg hover:bg-muted/60 data-[active=true]:bg-muted"
+          data-open={open}
+          className="group/item relative flex h-9 items-center rounded-lg hover:bg-muted/60 data-[open=true]:bg-muted/50 data-[active=true]:bg-muted"
         >
           <button
             type="button"
@@ -288,6 +293,19 @@ export default function ConversationItem({
 
           {/* Always there on a touch screen, which has no hover. */}
           <div className="flex w-0 shrink-0 items-center overflow-hidden group-focus-within/item:w-auto group-focus-within/item:overflow-visible group-focus-within/item:pr-1 group-hover/item:w-auto group-hover/item:overflow-visible group-hover/item:pr-1 pointer-coarse:w-auto pointer-coarse:pr-1">
+            {!open && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                title="Open to the side"
+                aria-label={`Open ${title} to the side`}
+                onClick={() => onOpenBeside(chat._id)}
+              >
+                <Columns2Icon />
+              </Button>
+            )}
+
             {!chat.archived && (
               <Button
                 type="button"

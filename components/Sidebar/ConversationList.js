@@ -89,9 +89,11 @@ export default function ConversationList({
   view,
   onViewChange,
   activeChatId,
-  answeringChatId,
+  openChatIds,
+  answeringChatIds,
   loading,
   onSelectChat,
+  onOpenBeside,
   onUpdateChat,
   onDeleteChat,
 }) {
@@ -256,8 +258,10 @@ export default function ConversationList({
                     projects={projects}
                     showProject={!project}
                     active={chat._id === activeChatId}
-                    answering={chat._id === answeringChatId}
+                    open={openChatIds.includes(chat._id)}
+                    answering={answeringChatIds.includes(chat._id)}
                     onSelect={onSelectChat}
+                    onOpenBeside={onOpenBeside}
                     onUpdate={onUpdateChat}
                     onDelete={onDeleteChat}
                   />

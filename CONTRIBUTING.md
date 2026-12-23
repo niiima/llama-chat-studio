@@ -58,6 +58,7 @@ There are no automated tests or lint rules yet. Tests for the functions in `lib/
 Until then, run `npm run build`, stopping the dev server first, and try what your change touches:
 
 - **Chat:** send, stop, regenerate, and edit an earlier message.
+- **Two chats:** open a second chat to the side, send in both, and close one while it answers.
 - **Saving:** reload the page and check that the chat and its settings are still there.
 - **Sidebar:** pin, rename, archive, move and delete a chat.
 - **Layout:** a narrow window, a resized sidebar, and a message in Persian or Arabic.

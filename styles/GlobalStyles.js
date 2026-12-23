@@ -180,6 +180,79 @@ kbd {
   }
 }
 
+/* One chat, or two next to each other. */
+.chat-panes {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+}
+
+.chat-row {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.chat-pane {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+
+.chat-tabs {
+  display: none;
+}
+
+/* Too narrow for two: only the one in use shows, under tabs. The other
+   keeps its size, and so its place in the messages. */
+@container (max-width: 639px) {
+  .chat-tabs {
+    display: block;
+  }
+
+  .chat-panes[data-split="true"] .chat-pane {
+    position: absolute;
+    inset: 0;
+  }
+
+  .chat-pane[data-focused="false"] {
+    visibility: hidden;
+  }
+
+  .chat-split-handle {
+    display: none;
+  }
+}
+
+@container (min-width: 640px) {
+  .chat-panes[data-split="true"] .chat-pane:first-child {
+    flex: 0 0 clamp(300px, calc(var(--split, 0.5) * 100%), calc(100% - 300px));
+  }
+
+  .chat-pane + .chat-pane {
+    border-left: 1px solid var(--app-line);
+  }
+
+  .chat-pane + .chat-pane .show-sidebar {
+    display: none;
+  }
+
+  /* The chat that the sidebar and the AI settings act on. */
+  .chat-panes[data-split="true"] .chat-pane[data-focused="true"]::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    height: 2px;
+    background: var(--app-accent);
+    pointer-events: none;
+  }
+}
+
 .resize-handle {
   position: absolute;
   top: 0;

@@ -14,6 +14,12 @@ A self-hosted chat app for local language models. It runs on **Next.js** and **R
 - Persian and other right-to-left text is detected per message.
 - In long chats, the oldest messages are left out of the request so that it fits the model's context. They stay saved.
 
+**Two chats side by side**
+
+- Open a second chat next to the first, from the chat's header or from the sidebar. Each side has its own message box, model and settings.
+- Drag the divider to resize them. In a narrow window, tabs switch between the two.
+- Both can be asked at once. If your llama.cpp server handles one request at a time, the second answer waits for the first.
+
 **Organizing**
 
 - Projects group chats and have an icon, a color and shared instructions.
@@ -104,8 +110,10 @@ Browser ── Next.js API routes ──┬── MongoDB    chats, messages, pr
 | `pages/api/` | API routes |
 | `components/chat/`, `Sidebar/`, `Settings/` | The three areas of the screen |
 | `components/ui/` | Shared building blocks, based on shadcn |
-| `context/` | Shared state: chats and projects, AI settings, layout |
+| `components/ChatPanes.js` | Shows one chat, or two side by side |
+| `context/` | Shared state: chats and projects, layout |
 | `hooks/useChat.js` | Sending, stopping, regenerating and editing |
+| `hooks/usePane.js` | The model and settings of one side |
 | `lib/` | Prompt building, context trimming, chat grouping |
 | `model/model.js` | The list of models |
 | `models/` | Mongoose schemas |

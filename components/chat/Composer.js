@@ -11,12 +11,14 @@ import MessageBox from "./MessageBox";
  * drafts: unfinished messages by chat id. A plain object that
  * outlives this box, which is made anew for every chat.
  *
+ * autoFocus: only in the chat in use, when two are open.
  * isAnswering: this chat is being answered.
- * isBusy: another chat is, and the model does one at a time.
+ * isBusy: the same, or its message is still being saved.
  */
 export default function Composer({
   chatId,
   drafts,
+  autoFocus,
   isAnswering,
   isBusy,
   onSend,
@@ -29,10 +31,10 @@ export default function Composer({
   const { scrollToEnd } = useMessageScroller();
 
   const canSend =
-    Boolean(draft.trim()) && !isAnswering && !isBusy;
+    Boolean(draft.trim()) && !isBusy;
 
   useEffect(() => {
-    inputRef.current?.focus();
+    if (autoFocus) inputRef.current?.focus();
   }, []);
 
   const setDraft = (text) => {
@@ -64,9 +66,7 @@ export default function Composer({
           aria-label="Message"
         >
           <span className="min-w-0 truncate text-xs font-normal">
-            {isBusy
-              ? "Another chat is being answered"
-              : "Shift+Enter for a new line"}
+            Shift+Enter for a new line
           </span>
 
           {isAnswering ? (

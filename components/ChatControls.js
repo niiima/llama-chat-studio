@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { useContext, useRef } from "react";
 import styled from "styled-components";
 
 import {
@@ -7,6 +7,8 @@ import {
   FiSliders,
   FiUser,
 } from "react-icons/fi";
+
+import { experimentalEngines as engines } from "../model/model";
 
 import UIContext from "../context/UIContext";
 
@@ -137,17 +139,17 @@ const Spacer = styled.div`
   min-width: 5px;
 `;
 
-export default function ChatControls({
-  engines,
-  activeEngine,
-  onEngineChange,
-  act,
-  onActChange,
-}) {
+export default function ChatControls({ pane, isFocused }) {
   const { settingsOpen, setSettingsOpen } =
     useContext(UIContext);
 
-  const settingsLabel = settingsOpen
+  // They are open, and show this chat.
+  const isShown = settingsOpen && isFocused;
+
+  // A click also puts this chat in use, before onClick runs.
+  const wasShown = useRef(false);
+
+  const settingsLabel = isShown
     ? "Hide AI settings"
     : "Show AI settings";
 
@@ -162,9 +164,9 @@ export default function ChatControls({
           <SelectWrapper>
             <Select
               aria-label="Model"
-              value={activeEngine?.key || ""}
+              value={pane.engine?.key || ""}
               onChange={(event) =>
-                onEngineChange(event.target.value)
+                pane.changeEngine(event.target.value)
               }
             >
               {engines.map((engine) => (
@@ -184,9 +186,9 @@ export default function ChatControls({
           <SelectWrapper>
             <Select
               aria-label="Act"
-              value={act || ""}
+              value={pane.AIstate.act || ""}
               onChange={(event) =>
-                onActChange(event.target.value)
+                pane.changeAct(event.target.value)
               }
             >
               {acts.map(({ value, label }) => (
@@ -204,11 +206,19 @@ export default function ChatControls({
 
         <IconButton
           type="button"
-          $active={settingsOpen}
-          aria-expanded={settingsOpen}
+          $active={isShown}
+          aria-expanded={isShown}
           aria-label={settingsLabel}
           title={settingsLabel}
-          onClick={() => setSettingsOpen(!settingsOpen)}
+          onPointerDown={() => {
+            wasShown.current = isShown;
+          }}
+          onClick={(event) =>
+            setSettingsOpen(
+              // 0: pressed with a key.
+              event.detail === 0 ? !isShown : !wasShown.current
+            )
+          }
         >
           <FiSliders size={16} />
         </IconButton>

@@ -9,6 +9,7 @@ import {
 import {
   ArchiveRestoreIcon,
   CircleAlertIcon,
+  Columns2Icon,
   CpuIcon,
   PanelLeftIcon,
   XIcon,
@@ -56,6 +57,8 @@ function ChatHeader({
   onUnarchive,
   isMarkdownEnabled,
   onToggleMarkdown,
+  onNewChatBeside,
+  onClose,
 }) {
   const { aside, setAside } = useContext(UIContext);
 
@@ -71,6 +74,7 @@ function ChatHeader({
             type="button"
             variant="ghost"
             size="icon"
+            className="show-sidebar"
             title="Show sidebar"
             aria-label="Show sidebar"
             onClick={() => setAside("full")}
@@ -136,6 +140,32 @@ function ChatHeader({
         >
           <BsMarkdown />
         </Button>
+
+        {onNewChatBeside && (
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            title="New chat to the side"
+            aria-label="New chat to the side"
+            onClick={onNewChatBeside}
+          >
+            <Columns2Icon />
+          </Button>
+        )}
+
+        {onClose && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            title="Close this side"
+            aria-label="Close this side"
+            onClick={onClose}
+          >
+            <XIcon />
+          </Button>
+        )}
       </div>
     </header>
   );
@@ -195,15 +225,20 @@ function Notice({ text, onRetry, onDismiss }) {
   );
 }
 
+/*
+ * isBusy: this chat is being answered, or its message is being saved.
+ * stream: its answer so far.
+ * isQueued: another chat was being answered before it.
+ */
 function Conversation({
-  chatId,
+  pane,
+  isFocused,
   drafts,
-  messages,
   markdown,
-  showReasoning,
-  isLoading,
-  stream,
-  notice,
+  stream: answer,
+  isBusy,
+  isQueued,
+  notice: problem,
   onSend,
   onEdit,
   onRegenerate,
@@ -211,9 +246,7 @@ function Conversation({
   onStop,
   onDismissNotice,
 }) {
-  // Both can belong to a chat that is not on screen.
-  const answer = stream?.chatId === chatId ? stream : null;
-  const problem = notice?.chatId === chatId ? notice : null;
+  const { chatId, messages, showReasoning } = pane;
 
   const handleEdit = useStableCallback(onEdit);
   const handleRegenerate = useStableCallback(onRegenerate);
@@ -236,7 +269,7 @@ function Conversation({
 
   // Also after a reload, when the notice itself is gone.
   const isUnanswered =
-    !isLoading && !problem && last?.role === "user";
+    !isBusy && !problem && last?.role === "user";
 
   return (
     <MessageScroller>
@@ -259,7 +292,7 @@ function Conversation({
                 markdown={markdown}
                 showReasoning={showReasoning}
                 isLast={index === visible.length - 1}
-                disabled={isLoading}
+                disabled={isBusy}
                 onEdit={handleEdit}
                 onRegenerate={handleRegenerate}
               />
@@ -292,7 +325,9 @@ function Conversation({
                   <MarkerContent className="chat-shimmer">
                     {answer.reasoning
                       ? "Thinking…"
-                      : "Waiting for the model…"}
+                      : isQueued
+                        ? "Waiting for the model, which may finish the other answer first…"
+                        : "Waiting for the model…"}
                   </MarkerContent>
                 </Marker>
               ))}
@@ -301,7 +336,7 @@ function Conversation({
               <Notice
                 text={problem.text}
                 onRetry={
-                  problem.canRetry && !isLoading
+                  problem.canRetry && !isBusy
                     ? onRetry
                     : undefined
                 }
@@ -324,8 +359,9 @@ function Conversation({
       <Composer
         chatId={chatId}
         drafts={drafts}
+        autoFocus={isFocused}
         isAnswering={Boolean(answer)}
-        isBusy={isLoading && !answer}
+        isBusy={isBusy}
         onSend={onSend}
         onStop={onStop}
       />
@@ -333,102 +369,67 @@ function Conversation({
   );
 }
 
+// One chat with its header, messages and controls. pane: see usePane.
 export default function ChatComponent({
-  stream,
-  notice,
-  onSend,
-  onEdit,
-  onRegenerate,
-  onRetry,
-  onStop,
-  onDismissNotice,
-
-  isLoadingConversation,
-
-  engines,
-  activeEngine,
-  onEngineChange,
-
-  act,
-  onActChange,
-
-  showReasoning,
+  pane,
+  isFocused,
   onUnarchive,
+  onNewChatBeside,
+  onClose,
+  ...conversation
 }) {
   const {
-    activeChatId,
-    activeChat,
-    activeProject,
-    messages,
-    isLoading,
-
     isMarkdownFormatEnabled,
     setIsMarkdownFormatEnabled,
   } = useContext(ChatContext);
 
-  const draftsRef = useRef({});
+  const { chatId, chat } = pane;
 
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <div className="chat-ui dark flex min-h-0 flex-1 flex-col bg-background">
         <ChatHeader
-          title={activeChat?.title || "New Chat"}
-          project={activeProject}
-          engine={activeChat?.currentEngine}
-          onUnarchive={
-            activeChat?.archived ? onUnarchive : undefined
-          }
+          title={chat?.title || "New Chat"}
+          project={pane.project}
+          engine={chat?.currentEngine}
+          onUnarchive={chat?.archived ? onUnarchive : undefined}
           isMarkdownEnabled={isMarkdownFormatEnabled}
           onToggleMarkdown={() =>
             setIsMarkdownFormatEnabled(
               (previous) => !previous
             )
           }
+          onNewChatBeside={onNewChatBeside}
+          onClose={onClose}
         />
 
         <div className="min-h-0 flex-1">
-          {isLoadingConversation ? (
+          {pane.isLoading ? (
             <p
               role="status"
               className="p-8 text-center text-sm text-muted-foreground"
             >
               Loading chat…
             </p>
-          ) : !activeChatId ? (
+          ) : !chatId ? (
             <EmptyState title="No chat open">
               Press New chat in the sidebar, then choose a
               model below.
             </EmptyState>
           ) : (
             <Conversation
-              key={activeChatId}
-              chatId={activeChatId}
-              drafts={draftsRef.current}
-              messages={messages}
+              key={chatId}
+              pane={pane}
+              isFocused={isFocused}
               markdown={isMarkdownFormatEnabled}
-              showReasoning={showReasoning}
-              isLoading={isLoading}
-              stream={stream}
-              notice={notice}
-              onSend={onSend}
-              onEdit={onEdit}
-              onRegenerate={onRegenerate}
-              onRetry={onRetry}
-              onStop={onStop}
-              onDismissNotice={onDismissNotice}
+              {...conversation}
             />
           )}
         </div>
       </div>
 
       {/* AI generation controls */}
-      <ChatControls
-        engines={engines}
-        activeEngine={activeEngine}
-        onEngineChange={onEngineChange}
-        act={act}
-        onActChange={onActChange}
-      />
+      <ChatControls pane={pane} isFocused={isFocused} />
     </div>
   );
 }

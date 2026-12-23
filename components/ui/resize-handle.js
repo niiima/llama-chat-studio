@@ -3,7 +3,8 @@ import { useRef } from "react";
 const STEP = 16;
 
 /*
- * The edge of a side panel, to drag it wider or narrower.
+ * The edge of a side panel, to drag it wider or narrower. ChatPanes
+ * uses it for the line between two chats.
  *
  * side: the side of the window the panel is on.
  * onResize(width, isDone): isDone is true for the last call of a drag.

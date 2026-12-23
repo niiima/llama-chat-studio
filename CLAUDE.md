@@ -17,8 +17,9 @@ Do not build in this folder while its dev server is running: both write to `.nex
 ## How it fits together
 
 - `pages/index.js` connects the contexts, `hooks/useChat.js` and the components.
-- `context/ChatContext.js`: chats, projects and saving. `AIContext.js`: the active model and generation settings. `UIContext.js`: layout, kept in localStorage.
-- `hooks/useChat.js` runs one answer at a time. The answer can belong to a chat that is not on screen.
+- `context/ChatContext.js`: chats, projects, saving, and which chats are open in the two panes, `a` and `b`. `UIContext.js`: layout, kept in localStorage.
+- `hooks/usePane.js` holds one pane's model, generation settings and system prompt. `components/ChatPanes.js` lays the panes out.
+- `hooks/useChat.js` runs one answer per chat, so two can run at once. Answers are kept by chat id, and can belong to a chat that is not on screen.
 - `pages/api/generate-chat-completion.js` trims old messages with `lib/chat/buildMessages.js`, then streams JSON lines from `pages/api/OpenAIChatStream.js`. That file is a helper, not a route.
 - `lib/chat/buildSystemPrompt.js` joins the prompts in this order: Act, Mode, project instructions, the chat's system prompt.
 - `model/` holds the model list. `models/` holds the Mongoose schemas.

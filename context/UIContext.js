@@ -35,6 +35,9 @@ export const SETTINGS_SIZE = {
   share: 0.3,
 };
 
+// The part of the width that the left one of two chats takes.
+export const SPLIT = { min: 0.25, max: 0.75, initial: 0.5 };
+
 export function clampSize(width, size) {
   const most = Math.max(
     size.min,
@@ -50,6 +53,7 @@ const DEFAULT_LAYOUT = {
   asideWidth: ASIDE_SIZE.initial,
   settingsOpen: false,
   settingsWidth: SETTINGS_SIZE.initial,
+  split: SPLIT.initial,
 };
 
 function isWidth(width, { min, max }) {
@@ -79,6 +83,9 @@ function readLayout() {
       settingsWidth: isWidth(saved.settingsWidth, SETTINGS_SIZE)
         ? saved.settingsWidth
         : SETTINGS_SIZE.initial,
+      split: isWidth(saved.split, SPLIT)
+        ? saved.split
+        : SPLIT.initial,
     };
   } catch {
     return DEFAULT_LAYOUT;
@@ -137,6 +144,7 @@ export function UIContextProvider({ children }) {
       "--settings-width",
       `${layout.settingsWidth}px`
     );
+    style.setProperty("--split", layout.split);
   }, [layout]);
 
   // The panels jump to their saved places on load. Only later changes
@@ -212,6 +220,7 @@ export function UIContextProvider({ children }) {
   const asideWidth = layout?.asideWidth ?? ASIDE_SIZE.initial;
   const settingsWidth =
     layout?.settingsWidth ?? SETTINGS_SIZE.initial;
+  const split = layout?.split ?? SPLIT.initial;
 
   const value = useMemo(
     () => ({
@@ -223,6 +232,8 @@ export function UIContextProvider({ children }) {
       setSettingsOpen,
       settingsWidth,
 
+      split,
+
       updateLayout,
       closeDrawer,
     }),
@@ -233,6 +244,7 @@ export function UIContextProvider({ children }) {
       settingsOpen,
       setSettingsOpen,
       settingsWidth,
+      split,
       updateLayout,
       closeDrawer,
     ]

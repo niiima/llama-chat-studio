@@ -9,6 +9,58 @@ import {
 
 const ChatContext = createContext(null);
 
+const OPEN_CHATS_KEY = "open-chats";
+
+const EMPTY_PANE = {
+  chatId: null,
+  chat: null,
+  messages: [],
+  isLoading: false,
+};
+
+/*
+ * The chats on screen. There are two places for them, "a" and "b".
+ *
+ *   order    the open places, from left to right
+ *   focused  the one that the sidebar and the AI settings act on
+ *
+ * A chat is never open in both.
+ */
+const INITIAL_PANES = {
+  order: ["a"],
+  focused: "a",
+  a: EMPTY_PANE,
+  b: EMPTY_PANE,
+};
+
+export const otherPane = (paneId) => (paneId === "a" ? "b" : "a");
+
+const paneOfChat = (panes, chatId) =>
+  panes.order.find((paneId) => panes[paneId].chatId === chatId);
+
+// The two chats that were side by side before a reload.
+function readOpenChats() {
+  try {
+    const ids = JSON.parse(localStorage.getItem(OPEN_CHATS_KEY));
+
+    return Array.isArray(ids) ? ids : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveOpenChats(ids) {
+  try {
+    if (ids.length > 1) {
+      localStorage.setItem(OPEN_CHATS_KEY, JSON.stringify(ids));
+    } else {
+      localStorage.removeItem(OPEN_CHATS_KEY);
+    }
+  } catch {
+    // Storage is blocked. The chats still open.
+  }
+}
+
 async function requestProject(path, method, body) {
   const response = await fetch(`/api/projects${path}`, {
     method,
@@ -32,19 +84,13 @@ async function requestProject(path, method, body) {
 export function ChatProvider({ children }) {
   const [chats, setChats] = useState([]);
   const [projects, setProjects] = useState([]);
-  const [activeChatId, setActiveChatId] = useState(null);
-  const [activeChat, setActiveChat] = useState(null);
 
-  // The chat on screen now, for work that finishes later.
-  const activeChatIdRef = useRef(null);
-  activeChatIdRef.current = activeChatId;
+  const [panes, setPanes] = useState(INITIAL_PANES);
 
-  const [messages, setMessages] = useState([]);
+  // Always the newest panes, for work that finishes later.
+  const panesRef = useRef(INITIAL_PANES);
 
   const [isLoadingChats, setIsLoadingChats] = useState(true);
-  const [isLoadingConversation, setIsLoadingConversation] =
-    useState(false);
-  const [isLoading, setIsLoading] = useState(false);
 
   /*
    * Global UI preference.
@@ -95,69 +141,150 @@ export function ChatProvider({ children }) {
   }, []);
 
   // ==========================================
-  // LOAD ONE CHAT
+  // PANES
   // ==========================================
 
-  const loadChat = useCallback(async (chatId) => {
-    if (!chatId) return null;
-
-    setIsLoadingConversation(true);
-
-    try {
-      const response = await fetch(
-        `/api/chats/${chatId}`
-      );
-
-      if (!response.ok) {
-        throw new Error("Failed to load conversation");
-      }
-
-      const data = await response.json();
-
-      const chat = data.chat;
-
-      setActiveChatId(chat._id);
-      setActiveChat(chat);
-      setMessages(chat.messages || []);
-
-      return chat;
-    } catch (error) {
-      console.error("loadChat:", error);
-      throw error;
-    } finally {
-      setIsLoadingConversation(false);
-    }
+  const updatePanes = useCallback((change) => {
+    panesRef.current = change(panesRef.current);
+    setPanes(panesRef.current);
   }, []);
 
+  // Changes a chat wherever it is on screen, if it is.
+  const updateOpenChat = useCallback(
+    (chatId, change) =>
+      updatePanes((previous) => {
+        const paneId = paneOfChat(previous, chatId);
+
+        return paneId
+          ? { ...previous, [paneId]: change(previous[paneId]) }
+          : previous;
+      }),
+    [updatePanes]
+  );
+
+  const mergeOpenChat = useCallback(
+    (chatId, changes) =>
+      updateOpenChat(chatId, (pane) =>
+        pane.chat
+          ? { ...pane, chat: { ...pane.chat, ...changes } }
+          : pane
+      ),
+    [updateOpenChat]
+  );
+
+  const focusPane = useCallback(
+    (paneId) =>
+      updatePanes((previous) =>
+        previous.focused === paneId ||
+        !previous.order.includes(paneId)
+          ? previous
+          : { ...previous, focused: paneId }
+      ),
+    [updatePanes]
+  );
+
+  // Puts a chat, or nothing, in a pane and opens that pane.
+  const fillPane = useCallback(
+    (paneId, content) =>
+      updatePanes((previous) => ({
+        ...previous,
+        order: previous.order.includes(paneId)
+          ? previous.order
+          : [...previous.order, paneId],
+        focused: paneId,
+        [paneId]: { ...EMPTY_PANE, ...content },
+      })),
+    [updatePanes]
+  );
+
+  // The last pane stays, so this does nothing there.
+  const closePane = useCallback(
+    (paneId) =>
+      updatePanes((previous) =>
+        previous.order.length > 1
+          ? {
+              ...previous,
+              order: previous.order.filter((id) => id !== paneId),
+              focused: otherPane(paneId),
+              [paneId]: EMPTY_PANE,
+            }
+          : previous
+      ),
+    [updatePanes]
+  );
+
   // ==========================================
-  // SELECT CHAT
+  // OPEN CHAT
   // ==========================================
 
-  const selectChat = useCallback(
-    async (chatId) => {
+  const openChat = useCallback(
+    async (chatId, paneId = panesRef.current.focused) => {
       if (!chatId) return;
 
-      // Avoid unnecessary reload.
-      if (chatId === activeChatId && activeChat) {
-        return activeChat;
+      const openIn = paneOfChat(panesRef.current, chatId);
+
+      if (openIn) {
+        focusPane(openIn);
+
+        const { chat, isLoading } = panesRef.current[openIn];
+
+        // Otherwise it failed to load before.
+        if (chat || isLoading) return;
       }
 
-      // Immediately clear the old conversation from the UI.
-      setMessages([]);
-      setActiveChat(null);
-      setActiveChatId(chatId);
+      const target = openIn || paneId;
 
-      return loadChat(chatId);
+      // Immediately clear the old conversation from the UI.
+      fillPane(target, { chatId, isLoading: true });
+
+      try {
+        const response = await fetch(`/api/chats/${chatId}`);
+
+        if (!response.ok) {
+          throw new Error("Failed to load conversation");
+        }
+
+        const { chat } = await response.json();
+
+        // Another chat may have been opened there by now.
+        updateOpenChat(chatId, () => ({
+          chatId,
+          chat,
+          messages: chat.messages || [],
+          isLoading: false,
+        }));
+      } catch (error) {
+        updateOpenChat(chatId, (pane) => ({
+          ...pane,
+          isLoading: false,
+        }));
+
+        throw error;
+      }
     },
-    [activeChatId, activeChat, loadChat]
+    [fillPane, focusPane, updateOpenChat]
+  );
+
+  // Opens a chat next to the one in use.
+  const openChatBeside = useCallback(
+    (chatId) => {
+      const { focused, ...current } = panesRef.current;
+
+      return openChat(
+        chatId,
+        current[focused].chatId ? otherPane(focused) : focused
+      );
+    },
+    [openChat]
   );
 
   // ==========================================
   // CREATE CHAT
   // ==========================================
 
+  // Shows the new chat in the pane, and opens the pane for it.
   const createChat = useCallback(
-    async (engine, settings = {}, projectId = null) => {
+    async (paneId, engine, settings = {}, projectId = null) => {
       const currentEngine =
         typeof engine === "string"
           ? engine
@@ -200,27 +327,38 @@ export function ChatProvider({ children }) {
         ),
       ]);
 
-      setActiveChatId(chat._id);
-      setActiveChat(chat);
-      setMessages([]);
+      fillPane(paneId, { chatId: chat._id, chat });
 
       return chat;
     },
-    []
+    [fillPane]
   );
 
   // ==========================================
   // LEAVE CHAT
   // ==========================================
 
-  // Opens another chat after this one is deleted or archived.
+  /*
+   * After a chat is deleted or archived. Its pane closes, or shows
+   * another chat when it is the only pane.
+   */
   const leaveChat = useCallback(
     async (chatId) => {
+      const paneId = paneOfChat(panesRef.current, chatId);
+
+      if (!paneId) return;
+
+      if (panesRef.current.order.length > 1) {
+        closePane(paneId);
+        return;
+      }
+
       const others = chats.filter(
         (chat) => chat._id !== chatId && !chat.archived
       );
 
-      const projectId = activeChat?.projectId || null;
+      const projectId =
+        panesRef.current[paneId].chat?.projectId || null;
 
       // Stay in the project while it has other chats.
       const next =
@@ -230,14 +368,12 @@ export function ChatProvider({ children }) {
 
       if (next) {
         // The chat is gone by now, also if this fails.
-        await loadChat(next._id).catch(() => {});
+        await openChat(next._id, paneId).catch(() => {});
       } else {
-        setActiveChatId(null);
-        setActiveChat(null);
-        setMessages([]);
+        fillPane(paneId, {});
       }
     },
-    [activeChat, chats, loadChat]
+    [chats, closePane, fillPane, openChat]
   );
 
   // ==========================================
@@ -272,31 +408,12 @@ export function ChatProvider({ children }) {
         )
       );
 
-      /*
-       * If we deleted the active conversation,
-       * select another one.
-       */
-      if (chatId === activeChatId) {
-        await leaveChat(chatId);
-      }
+      await leaveChat(chatId);
 
       return true;
     },
-    [activeChatId, leaveChat]
+    [leaveChat]
   );
-
-  // ==========================================
-  // ADD MESSAGE LOCALLY
-  // ==========================================
-
-  const addMessage = useCallback((message) => {
-    if (!message) return;
-
-    setMessages((previous) => [
-      ...previous,
-      message,
-    ]);
-  }, []);
 
   // ==========================================
   // SAVE MESSAGE
@@ -311,7 +428,7 @@ export function ChatProvider({ children }) {
    */
   const saveMessage = useCallback(
     async ({
-      chatId = activeChatId,
+      chatId,
       replaceFrom,
       role,
       content,
@@ -320,7 +437,7 @@ export function ChatProvider({ children }) {
       engine,
     }) => {
       if (!chatId) {
-        throw new Error("No active chat");
+        throw new Error("A message needs a chat");
       }
 
       const body = {
@@ -363,28 +480,28 @@ export function ChatProvider({ children }) {
 
       const data = await response.json();
 
-      const isOnScreen =
-        chatId === activeChatIdRef.current;
-
-      if (data.message && isOnScreen) {
-        setMessages((previous) => {
+      if (data.message) {
+        updateOpenChat(chatId, (pane) => {
           const index = replaceFrom
-            ? previous.findIndex(
+            ? pane.messages.findIndex(
                 (item) => item._id === replaceFrom
               )
             : -1;
 
           const kept =
             index === -1
-              ? previous
-              : previous.slice(0, index);
+              ? pane.messages
+              : pane.messages.slice(0, index);
 
-          return [
-            ...kept.filter(
-              (item) => item._id !== data.message._id
-            ),
-            data.message,
-          ];
+          return {
+            ...pane,
+            messages: [
+              ...kept.filter(
+                (item) => item._id !== data.message._id
+              ),
+              data.message,
+            ],
+          };
         });
       }
 
@@ -404,19 +521,12 @@ export function ChatProvider({ children }) {
           )
         );
 
-        setActiveChat((previous) =>
-          previous?._id === chatId
-            ? {
-                ...previous,
-                ...data.chat,
-              }
-            : previous
-        );
+        mergeOpenChat(chatId, data.chat);
       }
 
       return data;
     },
-    [activeChatId]
+    [updateOpenChat, mergeOpenChat]
   );
 
   // ==========================================
@@ -442,15 +552,15 @@ export function ChatProvider({ children }) {
   );
 
   // ==========================================
-  // UPDATE ACTIVE CHAT SETTINGS
+  // UPDATE CHAT SETTINGS
   // ==========================================
 
-  const updateActiveChatSettings = useCallback(
-    async (settings) => {
-      if (!activeChatId) return;
+  const updateChatSettings = useCallback(
+    async (chatId, settings) => {
+      if (!chatId) return;
 
       const response = await fetch(
-        `/api/chats/${activeChatId}`,
+        `/api/chats/${chatId}`,
         {
           method: "PATCH",
           headers: {
@@ -474,7 +584,7 @@ export function ChatProvider({ children }) {
       const data = await response.json();
 
       if (data.chat) {
-        setActiveChat(data.chat);
+        mergeOpenChat(chatId, data.chat);
 
         updateChatInList({
           _id: data.chat._id,
@@ -486,7 +596,7 @@ export function ChatProvider({ children }) {
 
       return data.chat;
     },
-    [activeChatId, updateChatInList]
+    [mergeOpenChat, updateChatInList]
   );
 
   // ==========================================
@@ -494,8 +604,8 @@ export function ChatProvider({ children }) {
   // ==========================================
 
   const updateCurrentEngine = useCallback(
-    async (engine) => {
-      if (!activeChatId) return;
+    async (chatId, engine) => {
+      if (!chatId) return;
 
       const currentEngine =
         typeof engine === "string"
@@ -507,7 +617,7 @@ export function ChatProvider({ children }) {
       }
 
       const response = await fetch(
-        `/api/chats/${activeChatId}`,
+        `/api/chats/${chatId}`,
         {
           method: "PATCH",
           headers: {
@@ -531,7 +641,7 @@ export function ChatProvider({ children }) {
       const data = await response.json();
 
       if (data.chat) {
-        setActiveChat(data.chat);
+        mergeOpenChat(chatId, data.chat);
 
         updateChatInList({
           _id: data.chat._id,
@@ -542,7 +652,7 @@ export function ChatProvider({ children }) {
 
       return data.chat;
     },
-    [activeChatId, updateChatInList]
+    [mergeOpenChat, updateChatInList]
   );
 
   // ==========================================
@@ -583,30 +693,16 @@ export function ChatProvider({ children }) {
 
       updateChatInList({ _id: chatId, ...details });
 
-      setActiveChat((previous) =>
-        previous?._id === chatId
-          ? { ...previous, ...details }
-          : previous
-      );
+      mergeOpenChat(chatId, details);
 
-      if (
-        changes.archived &&
-        chatId === activeChatIdRef.current
-      ) {
-        await leaveChat(chatId);
-      }
+      if (changes.archived) await leaveChat(chatId);
     },
-    [updateChatInList, leaveChat]
+    [updateChatInList, mergeOpenChat, leaveChat]
   );
 
   // ==========================================
   // PROJECTS
   // ==========================================
-
-  const activeProject =
-    projects.find(
-      (project) => project._id === activeChat?.projectId
-    ) || null;
 
   // Without an id it creates the project.
   const saveProject = useCallback(async (projectId, fields) => {
@@ -640,22 +736,12 @@ export function ChatProvider({ children }) {
       previous.filter((item) => item._id !== projectId)
     );
     setChats((previous) => previous.map(release));
-    setActiveChat(release);
-  }, []);
-
-  // ==========================================
-  // CLEAR UI
-  // ==========================================
-
-  /*
-   * This intentionally does NOT delete messages
-   * from MongoDB.
-   *
-   * It only clears the local UI.
-   */
-  const clearChat = useCallback(() => {
-    setMessages([]);
-  }, []);
+    updatePanes((previous) => ({
+      ...previous,
+      a: { ...previous.a, chat: release(previous.a.chat) },
+      b: { ...previous.b, chat: release(previous.b.chat) },
+    }));
+  }, [updatePanes]);
 
   // ==========================================
   // INITIAL LOAD
@@ -670,6 +756,53 @@ export function ChatProvider({ children }) {
     });
   }, [loadChats]);
 
+  const isRestored = useRef(false);
+
+  // Never an empty screen while there are chats.
+  useEffect(() => {
+    if (isLoadingChats) return;
+
+    const isFirst = !isRestored.current;
+    isRestored.current = true;
+
+    const { order, focused, ...current } = panesRef.current;
+
+    if (order.length > 1 || current[focused].chatId) return;
+
+    const available = chats.filter((chat) => !chat.archived);
+
+    const open = (chatId, paneId) =>
+      openChat(chatId, paneId).catch((error) => {
+        console.error("Initial chat opening:", error);
+      });
+
+    if (isFirst) {
+      const [left, right] = readOpenChats().filter((chatId) =>
+        available.some((chat) => chat._id === chatId)
+      );
+
+      if (left && right && left !== right) {
+        open(left, focused);
+        open(right, otherPane(focused));
+        focusPane(focused);
+        return;
+      }
+    }
+
+    if (available.length) open(available[0]._id);
+  }, [isLoadingChats, chats, panes, openChat, focusPane]);
+
+  const openChatIds = panes.order
+    .map((paneId) => panes[paneId].chatId)
+    .filter(Boolean)
+    .join();
+
+  useEffect(() => {
+    if (!isRestored.current) return;
+
+    saveOpenChats(openChatIds.split(","));
+  }, [openChatIds]);
+
   // ==========================================
   // CONTEXT VALUE
   // ==========================================
@@ -677,69 +810,46 @@ export function ChatProvider({ children }) {
   const value = useMemo(
     () => ({
       chats,
-      activeChatId,
-      activeChat,
-      messages,
-
       projects,
-      activeProject,
-      saveProject,
-      deleteProject,
-
-      isLoading,
-      setIsLoading,
-
       isLoadingChats,
-      isLoadingConversation,
 
-      loadChats,
-      loadChat,
-      selectChat,
+      panes,
+      focusPane,
+      closePane,
+
+      openChat,
+      openChatBeside,
       createChat,
       deleteChat,
-
-      addMessage,
       saveMessage,
 
-      updateChatInList,
-      updateActiveChatSettings,
+      updateChatSettings,
       updateCurrentEngine,
       updateChatDetails,
 
-      clearChat,
+      saveProject,
+      deleteProject,
 
       isMarkdownFormatEnabled,
       setIsMarkdownFormatEnabled,
-
-      /*
-       * Compatibility with the old application.
-       */
-      chatHistory: messages,
     }),
     [
       chats,
-      activeChatId,
-      activeChat,
-      messages,
       projects,
-      activeProject,
-      saveProject,
-      deleteProject,
-      isLoading,
       isLoadingChats,
-      isLoadingConversation,
-      loadChats,
-      loadChat,
-      selectChat,
+      panes,
+      focusPane,
+      closePane,
+      openChat,
+      openChatBeside,
       createChat,
       deleteChat,
-      addMessage,
       saveMessage,
-      updateChatInList,
-      updateActiveChatSettings,
+      updateChatSettings,
       updateCurrentEngine,
       updateChatDetails,
-      clearChat,
+      saveProject,
+      deleteProject,
       isMarkdownFormatEnabled,
     ]
   );

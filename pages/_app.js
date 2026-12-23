@@ -4,7 +4,6 @@ import "../styles/tailwind.css";
 import "../styles/leva.css";
 import { ChatProvider } from "../context/ChatContext";
 import { UIContextProvider } from "../context/UIContext";
-import { AIProvider } from "../context/AIContext";
 import { AuthProvider } from "../context/AuthContext";
 import { ThemeProvider } from "styled-components";
 import theme from "../styles/theme";
@@ -19,9 +18,7 @@ export default function MyApp({ Component, pageProps }) {
         <AuthProvider>
           <UIContextProvider>
             <ChatProvider>
-              <AIProvider>
-                <Component {...pageProps} />
-              </AIProvider>
+              <Component {...pageProps} />
             </ChatProvider>
           </UIContextProvider>
         </AuthProvider>

@@ -1,12 +1,10 @@
-import React, {
-  useContext,
-  useEffect,
-} from "react";
+import { useEffect } from "react";
 
-import { Leva, useControls } from "leva";
-
-import AIContext from "../../context/AIContext";
-import ChatContext from "../../context/ChatContext";
+import {
+  LevaPanel,
+  useControls,
+  useCreateStore,
+} from "leva";
 
 // Saved with each chat.
 const SAVED_KEYS = [
@@ -18,15 +16,12 @@ const SAVED_KEYS = [
   "presence_penalty",
 ];
 
-export default function ChatSettingsControl() {
-  const {
-    setAIState,
-    activeEngine,
-  } = useContext(AIContext);
+// The generation settings of one chat. They are kept while not shown.
+export default function ChatSettingsControl({ pane, isShown }) {
+  const { chat, engine, setAIState } = pane;
 
-  const { activeChat } = useContext(ChatContext);
-
-  const engine = activeEngine;
+  // Without its own store, both chats would share the sliders.
+  const store = useCreateStore();
 
   const defaults = {
     max_tokens:
@@ -103,26 +98,27 @@ export default function ChatSettingsControl() {
         step: 0.01,
       },
     }),
+    { store },
     [engine?.key]
   );
 
   // Opening a chat puts its saved numbers on the sliders. Another model
   // picked in the chat starts from that model's defaults.
   useEffect(() => {
-    if (!activeChat) return;
+    if (!chat) return;
 
-    const chatEngine = activeChat.currentEngine;
+    const chatEngine = chat.currentEngine;
 
     if (chatEngine && chatEngine !== engine?.key) return;
 
     const saved = Object.fromEntries(
-      SAVED_KEYS.filter((key) => activeChat.settings?.[key] != null).map(
-        (key) => [key, activeChat.settings[key]]
+      SAVED_KEYS.filter((key) => chat.settings?.[key] != null).map(
+        (key) => [key, chat.settings[key]]
       )
     );
 
     setValues(saved);
-  }, [activeChat?._id, engine?.key]);
+  }, [chat?._id, engine?.key]);
 
   useEffect(() => {
     if (!values) return;
@@ -184,9 +180,11 @@ export default function ChatSettingsControl() {
     setAIState,
   ]);
 
+  if (!isShown) return null;
+
   return (
     <div className="chat-settings-leva">
-      <Leva fill oneLineLabels titleBar={false} />
+      <LevaPanel store={store} fill oneLineLabels titleBar={false} />
     </div>
   );
 }
