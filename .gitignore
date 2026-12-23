@@ -6,3 +6,4 @@ build
 .env
 package-lock.json
 .idea
+pnpm-lock.yaml
