@@ -24,6 +24,8 @@ Do not build in this folder while its dev server is running: both write to `.nex
 - `lib/chat/buildSystemPrompt.js` joins the prompts in this order: Act, Mode, project instructions, the chat's system prompt.
 - `lib/db/sendError.js` answers failed chat and project requests, with a code when MongoDB cannot be reached. `components/ConnectionProblem.js` shows that.
 - `lib/backup/` makes and restores backups. It copies documents as they are, so new schema fields need no change there.
+- `lib/claude/` imports a claude.ai export. The browser reads the ZIP and converts the chats, and `importChats.js` saves them on the server. `source` on a chat or project prevents duplicates. The export format is not documented by Anthropic.
+- `lib/chat/searchPattern.js` makes the pattern for searching titles in the browser and messages in MongoDB. It treats Persian and Arabic letters alike.
 - `model/` holds the model list. `models/` holds the Mongoose schemas.
 
 ## Easy to get wrong

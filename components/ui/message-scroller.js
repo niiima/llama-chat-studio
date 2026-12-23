@@ -19,6 +19,9 @@ import { Button } from "@/components/ui/button"
  *
  * The list follows new text while the reader is at the end, and
  * stays where it is as soon as they scroll up.
+ *
+ * target: { messageId }, a message to show instead of the end. A new
+ * object shows it again. Messages are found by data-message-id.
  */
 
 const END_THRESHOLD = 48
@@ -32,7 +35,7 @@ function useMessageScroller() {
   return useContext(ScrollerContext)
 }
 
-function MessageScroller({ className, ...props }) {
+function MessageScroller({ className, target, ...props }) {
   const viewportRef = useRef(null)
   const contentRef = useRef(null)
   const followRef = useRef(true)
@@ -83,6 +86,25 @@ function MessageScroller({ className, ...props }) {
 
     return () => observer.disconnect()
   }, [scrollToEnd, onScroll])
+
+  useIsomorphicLayoutEffect(() => {
+    const element =
+      target &&
+      contentRef.current.querySelector(
+        `[data-message-id="${CSS.escape(target.messageId)}"]`
+      )
+
+    if (!element) return
+
+    followRef.current = false
+    element.scrollIntoView({ block: "start" })
+    onScroll()
+
+    element.animate(
+      [{ backgroundColor: "rgb(250 204 21 / 0.18)" }, {}],
+      { duration: 2500, easing: "ease-in" }
+    )
+  }, [target, onScroll])
 
   const value = useMemo(
     () => ({ viewportRef, contentRef, atEnd, scrollToEnd, onScroll, onWheel }),

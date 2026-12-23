@@ -17,6 +17,8 @@ import {
 import { Button } from "@/components/ui/button";
 
 import UIContext from "../../context/UIContext";
+import useMessageSearch from "../../hooks/useMessageSearch";
+import { searchPattern } from "../../lib/chat/searchPattern";
 import { groupChats } from "../../lib/chat/groupChats";
 
 import ConversationItem from "./ConversationItem";
@@ -104,7 +106,7 @@ export default function ConversationList({
 
   const isArchive = view === "archive";
 
-  const { chats, archivedCount } = useMemo(() => {
+  const { chats, others, archivedCount } = useMemo(() => {
     const inProject = project
       ? allChats.filter(
           (chat) => chat.projectId === project._id
@@ -115,21 +117,31 @@ export default function ConversationList({
       chats: inProject.filter(
         (chat) => Boolean(chat.archived) === isArchive
       ),
+      // In the other view.
+      others: inProject.filter(
+        (chat) => Boolean(chat.archived) !== isArchive
+      ),
       archivedCount: inProject.filter((chat) => chat.archived)
         .length,
     };
   }, [allChats, project, isArchive]);
 
-  const query = searchText.trim().toLowerCase();
+  const query = searchText.trim();
+
+  const { hits, status } = useMessageSearch(query);
+
+  // By title at once, and by message as soon as those are searched.
+  const isFound = useMemo(() => {
+    const pattern = new RegExp(searchPattern(query), "iu");
+
+    return (chat) =>
+      pattern.test(chat.title || "New Chat") || hits.has(chat._id);
+  }, [query, hits]);
+
+  const otherCount = query ? others.filter(isFound).length : 0;
 
   const groups = useMemo(() => {
-    const found = query
-      ? chats.filter((chat) =>
-          (chat.title || "New Chat")
-            .toLowerCase()
-            .includes(query)
-        )
-      : chats;
+    const found = query ? chats.filter(isFound) : chats;
 
     // A pin counts again once the chat is out of the archive.
     return groupChats(
@@ -137,7 +149,7 @@ export default function ConversationList({
         ? found.map((chat) => ({ ...chat, pinned: false }))
         : found
     );
-  }, [chats, query, isArchive]);
+  }, [chats, query, isFound, isArchive]);
 
   useEffect(() => {
     const handleKeyDown = (event) => {
@@ -198,9 +210,10 @@ export default function ConversationList({
             placeholder={
               isArchive
                 ? "Search archive (Ctrl+K)"
-                : "Search titles (Ctrl+K)"
+                : "Search chats (Ctrl+K)"
             }
-            aria-label="Search chat titles"
+            aria-label="Search titles and messages"
+            maxLength={200}
             className="h-9 w-full rounded-lg border border-border bg-background px-8.5 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring"
           />
 
@@ -239,9 +252,13 @@ export default function ConversationList({
             dir="auto"
             className="px-3 py-6 text-sm wrap-anywhere text-muted-foreground"
           >
-            {query
-              ? `No title contains “${searchText.trim()}”.`
-              : emptyText(view, project)}
+            {!query
+              ? emptyText(view, project)
+              : status === "searching"
+                ? "Searching the messages…"
+                : status === "failed"
+                  ? `No title contains “${query}”.`
+                  : `Nothing found for “${query}”.`}
           </p>
         ) : (
           groups.map((group) => (
@@ -255,6 +272,7 @@ export default function ConversationList({
                   <ConversationItem
                     key={chat._id}
                     chat={chat}
+                    hit={hits.get(chat._id)}
                     projects={projects}
                     showProject={!project}
                     active={chat._id === activeChatId}
@@ -269,6 +287,30 @@ export default function ConversationList({
               </ul>
             </section>
           ))
+        )}
+
+        {status === "failed" && (
+          <p
+            role="alert"
+            className="px-2.5 pt-3 text-xs text-destructive"
+          >
+            The messages could not be searched, only the titles.
+          </p>
+        )}
+
+        {otherCount > 0 && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="mt-3 text-muted-foreground"
+            onClick={() =>
+              onViewChange(isArchive ? "chats" : "archive")
+            }
+          >
+            {otherCount} more in{" "}
+            {isArchive ? "your chats" : "the archive"}
+          </Button>
         )}
       </nav>
     </>

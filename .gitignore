@@ -12,3 +12,9 @@ pnpm-lock.yaml
 
 # Backups hold private chats
 llamachat-backup-*
+
+# Claude exports hold private chats
+conversations*.json
+conversations*.zip
+projects*.zip
+data-*.zip

@@ -24,7 +24,8 @@ A self-hosted chat app for local language models. It runs on **Next.js** and **R
 
 - Projects group chats and have an icon, a color and shared instructions.
 - Pin, rename, archive, delete, or move a chat to a project.
-- Chats are grouped by date. `Ctrl+K` (`Cmd+K` on a Mac) searches their titles.
+- Chats are grouped by date. `Ctrl+K` (`Cmd+K` on a Mac) searches their titles and every message, and opens a chat at the message it found.
+- Import your chats from Claude. See [Import from Claude](#import-from-claude).
 - Back up all chats and projects as one file, and restore them from it. See [Backup and restore](#backup-and-restore).
 
 **Settings**
@@ -125,11 +126,13 @@ Browser ── Next.js API routes ──┬── MongoDB    chats, messages, pr
 | Route | Methods | Purpose |
 | --- | --- | --- |
 | `/api/chats` | GET, POST | List or create chats |
+| `/api/chats/search?q=` | GET | Find chats by the text of their messages |
 | `/api/chats/:chatId` | GET, PATCH, DELETE | Read, change or delete a chat |
 | `/api/chats/:chatId/messages` | GET, POST | Read or save messages. `replaceFrom` first removes that message and all later ones |
 | `/api/projects` | GET, POST | List or create projects |
 | `/api/projects/:projectId` | PATCH, DELETE | Change or delete a project. Its chats are kept |
 | `/api/generate-chat-completion` | POST | Stream an answer |
+| `/api/import/claude` | POST | Add chats and projects that were read from a Claude export |
 | `/api/backup` | GET, POST | Download a backup, or add what is missing from one |
 
 The answer is a stream with one JSON object per line:
@@ -150,6 +153,19 @@ The answer is a stream with one JSON object per line:
 - If you deleted a project but kept its chats, restoring brings the project back without them. Move them to it again.
 
 It also works on another computer or with an empty database.
+
+## Import from Claude
+
+1. In Claude, [export your data](https://support.claude.com/en/articles/9450526-export-your-claude-data). The download link comes by email and expires after 24 hours.
+2. Click **Import Claude chats**, below the chat list, and choose the ZIP. If the export came in parts, choose all of them together. The JSON files inside also work.
+
+Titles, dates, messages, Claude's thinking, and projects with their instructions carry over. Artifacts become code blocks. Uploaded files are not in the export, so only their names are shown. Where a chat was edited or an answer was regenerated, the latest version is imported.
+
+You can import a newer export later. New chats are added and changed ones are updated, but a chat you continued here is left as it is.
+
+A long chat may not fit in your model's context. When you continue it, the model sees only the most recent part.
+
+An export holds private chats, so never add it to git.
 
 ## Troubleshooting
 
@@ -173,7 +189,7 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 Bug reports, ideas and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Ideas that are not built yet: automated tests, file and image attachments, search inside messages, chat import from other apps, Docker setup, and user accounts.
+Ideas that are not built yet: automated tests, file and image attachments, chat import from apps other than Claude, Docker setup, and user accounts.
 
 ## License
 

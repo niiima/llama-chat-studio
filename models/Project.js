@@ -28,6 +28,15 @@ const ProjectSchema = new mongoose.Schema({
     type: Date,
     default: Date.now,
   },
+
+  // Set for an imported project: { app: "claude", id }.
+  source: {
+    type: new mongoose.Schema(
+      { app: String, id: String },
+      { _id: false }
+    ),
+    default: null,
+  },
 });
 
 const Project =

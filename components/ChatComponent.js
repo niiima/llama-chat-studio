@@ -229,11 +229,13 @@ function Notice({ text, onRetry, onDismiss }) {
  * isBusy: this chat is being answered, or its message is being saved.
  * stream: its answer so far.
  * isQueued: another chat was being answered before it.
+ * target: { messageId }, the message a search found.
  */
 function Conversation({
   pane,
   isFocused,
   drafts,
+  target,
   markdown,
   stream: answer,
   isBusy,
@@ -272,7 +274,7 @@ function Conversation({
     !isBusy && !problem && last?.role === "user";
 
   return (
-    <MessageScroller>
+    <MessageScroller target={target}>
       <div className="relative min-h-0 flex-1">
         {isEmpty && (
           <div className="absolute inset-0">

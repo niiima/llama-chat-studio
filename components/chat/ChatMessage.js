@@ -96,7 +96,7 @@ function UserMessage({
   }
 
   return (
-    <Message align="end">
+    <Message align="end" data-message-id={message._id}>
       <MessageContent className="gap-1">
         <Bubble variant="secondary" align="end">
           <BubbleContent className="px-3.5 py-2.5">
@@ -111,7 +111,7 @@ function UserMessage({
         {message._id && (
           <MessageFooter className="gap-0.5 px-1">
             <span className="mr-1 font-normal">
-              {moment(message.timestamp).format("HH:mm")}
+              {formatTime(message.timestamp)}
             </span>
 
             <CopyButton text={message.content} />
@@ -134,6 +134,15 @@ function UserMessage({
   );
 }
 
+// With the date, unless it was today.
+function formatTime(timestamp) {
+  const time = moment(timestamp);
+
+  return time.format(
+    time.isSame(moment(), "day") ? "HH:mm" : "D MMM YYYY, HH:mm"
+  );
+}
+
 function AssistantMessage({
   message,
   markdown,
@@ -143,7 +152,7 @@ function AssistantMessage({
   onRegenerate,
 }) {
   return (
-    <Message>
+    <Message data-message-id={message._id}>
       <MessageContent className="gap-1.5">
         <Bubble variant="ghost" className="w-full">
           <BubbleContent className="w-full">
@@ -182,7 +191,7 @@ function AssistantMessage({
             )}
 
             <span className="ml-1 min-w-0 truncate font-normal">
-              {moment(message.timestamp).format("HH:mm")}
+              {formatTime(message.timestamp)}
               {message.engine && ` · ${message.engine}`}
             </span>
           </MessageFooter>

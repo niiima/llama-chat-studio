@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import moment from "moment";
 
@@ -182,14 +182,51 @@ function describe(chat) {
 
   return [
     chat.title || "New Chat",
+    ...(chat.source === "claude" ? ["Imported from Claude"] : []),
     `${count} ${count === 1 ? "message" : "messages"}`,
     `Last used ${moment(chat.updatedAt).fromNow()}`,
   ].join("\n");
 }
 
-// active: the chat in use. open: that one, or the one next to it.
+/*
+ * The part of a message that a search found. For the mouse only: the
+ * button with the title does the same, and has this as its description.
+ */
+function Snippet({ id, hit, onClick }) {
+  const { before, match, after } = hit.snippet;
+
+  return (
+    <button
+      id={id}
+      type="button"
+      tabIndex={-1}
+      onClick={onClick}
+      className="-mt-1 w-full px-2.5 pb-2 outline-none"
+    >
+      <span
+        dir="auto"
+        className="line-clamp-2 text-start text-xs leading-4 wrap-anywhere text-muted-foreground"
+      >
+        {before}
+        <mark className="rounded-xs bg-yellow-400/25 text-foreground">
+          {match}
+        </mark>
+        {after}
+        {hit.count > 1 && (
+          <span className="sr-only">, in {hit.count} messages</span>
+        )}
+      </span>
+    </button>
+  );
+}
+
+/*
+ * active: the chat in use. open: that one, or the one next to it.
+ * hit: the message a search found in it, see useMessageSearch.
+ */
 export default function ConversationItem({
   chat,
+  hit,
   projects,
   showProject,
   active,
@@ -205,6 +242,9 @@ export default function ConversationItem({
   const [error, setError] = useState("");
 
   const title = chat.title || "New Chat";
+
+  const snippetId = useId();
+  const select = () => onSelect(chat._id, hit?.messageId);
 
   const project = projects.find(
     (item) => item._id === chat.projectId
@@ -257,15 +297,16 @@ export default function ConversationItem({
         <div
           data-active={active}
           data-open={open}
-          className="group/item relative flex h-9 items-center rounded-lg hover:bg-muted/60 data-[open=true]:bg-muted/50 data-[active=true]:bg-muted"
+          className="group/item relative flex min-h-9 flex-wrap items-center rounded-lg hover:bg-muted/60 data-[open=true]:bg-muted/50 data-[active=true]:bg-muted"
         >
           <button
             type="button"
             title={describe(chat)}
             aria-current={active ? "page" : undefined}
-            onClick={() => onSelect(chat._id)}
+            aria-describedby={hit?.snippet ? snippetId : undefined}
+            onClick={select}
             onDoubleClick={() => setMode("rename")}
-            className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-lg px-2.5 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring group-data-[active=true]/item:font-semibold"
+            className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg px-2.5 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring group-data-[active=true]/item:font-semibold"
           >
             {answering && (
               <span
@@ -290,6 +331,13 @@ export default function ConversationItem({
             >
               {title}
             </span>
+
+            {chat.source === "claude" && (
+              <span className="shrink-0 rounded-sm border border-border px-1 group-hover/item:hidden text-[0.625rem] leading-4 font-normal text-muted-foreground">
+                Claude
+              </span>
+            )}
+
           </button>
 
           {/* Always there on a touch screen, which has no hover. */}
@@ -388,6 +436,10 @@ export default function ConversationItem({
               <Trash2Icon />
             </Button>
           </div>
+
+          {hit?.snippet && (
+            <Snippet id={snippetId} hit={hit} onClick={select} />
+          )}
         </div>
       )}
 

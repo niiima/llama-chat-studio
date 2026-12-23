@@ -293,6 +293,40 @@ export function ChatProvider({ children }) {
     [failure, fillPane, focusPane, updateOpenChat]
   );
 
+  /*
+   * After an import. An open chat that it brought up to date has new
+   * messages, with new ids.
+   */
+  const reloadAfterImport = useCallback(async () => {
+    await loadChats();
+
+    const { order, ...open } = panesRef.current;
+
+    await Promise.all(
+      order.map(async (paneId) => {
+        const current = open[paneId].chat;
+
+        if (!current?.source) return;
+
+        const response = await fetch(`/api/chats/${current._id}`);
+
+        if (!response.ok) {
+          throw await failure(response, "Failed to load conversation");
+        }
+
+        const { chat } = await response.json();
+
+        if (chat.source?.updatedAt === current.source.updatedAt) return;
+
+        updateOpenChat(chat._id, (pane) => ({
+          ...pane,
+          chat,
+          messages: chat.messages || [],
+        }));
+      })
+    );
+  }, [failure, loadChats, updateOpenChat]);
+
   // Opens a chat next to the one in use.
   const openChatBeside = useCallback(
     (chatId) => {
@@ -843,6 +877,7 @@ export function ChatProvider({ children }) {
       isLoadingChats,
       connectionProblem,
       loadChats,
+      reloadAfterImport,
 
       panes,
       focusPane,
@@ -870,6 +905,7 @@ export function ChatProvider({ children }) {
       isLoadingChats,
       connectionProblem,
       loadChats,
+      reloadAfterImport,
       panes,
       focusPane,
       closePane,

@@ -99,6 +99,24 @@ const ChatSettingsSchema = new mongoose.Schema(
   }
 );
 
+// Where an imported chat comes from.
+const SourceSchema = new mongoose.Schema(
+  {
+    // "claude"
+    app: { type: String, required: true },
+
+    // Its id there, to find it again in a newer export.
+    id: { type: String, required: true },
+
+    // When it was last used there, and how many messages it had.
+    updatedAt: { type: Date, default: null },
+    messages: { type: Number, default: 0 },
+  },
+  {
+    _id: false,
+  }
+);
+
 const ChatSessionSchema = new mongoose.Schema({
   title: {
     type: String,
@@ -151,7 +169,15 @@ const ChatSessionSchema = new mongoose.Schema({
     type: [MessageSchema],
     default: [],
   },
+
+  // null: started in this app.
+  source: {
+    type: SourceSchema,
+    default: null,
+  },
 });
+
+ChatSessionSchema.index({ "source.id": 1 });
 
 const ChatSession =
   mongoose.models.ChatSession ||

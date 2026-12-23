@@ -11,6 +11,7 @@ import UIContext from "../context/UIContext.js";
 
 import Sidebar from "../components/Sidebar/Sidebar.js";
 import BackupBar from "../components/Sidebar/BackupBar.js";
+import ClaudeImport from "../components/Sidebar/ClaudeImport.js";
 import ConversationList from "../components/Sidebar/ConversationList.js";
 import ProjectDialog from "../components/Sidebar/ProjectDialog.js";
 import ProjectStrip from "../components/Sidebar/ProjectStrip.js";
@@ -55,6 +56,7 @@ export default function MyPage() {
     isLoadingChats,
     connectionProblem,
     loadChats,
+    reloadAfterImport,
 
     panes,
     closePane,
@@ -97,6 +99,9 @@ export default function MyPage() {
   // The list in the sidebar: "chats" or "archive".
   const [view, setView] = useState("chats");
 
+  // The message a search found, shown in its chat.
+  const [target, setTarget] = useState(null);
+
   // Open dialog: { project }, without a project for a new one.
   const [projectDialog, setProjectDialog] = useState(null);
 
@@ -109,8 +114,10 @@ export default function MyPage() {
   // CHATS
   // ==========================================
 
-  const handleSelectChat = (chatId) => {
+  // messageId: the message to show, instead of the newest one.
+  const handleSelectChat = (chatId, messageId) => {
     closeDrawer();
+    setTarget(messageId ? { chatId, messageId } : null);
 
     openChat(chatId).catch((error) => {
       logError("handleSelectChat:", error);
@@ -289,6 +296,7 @@ export default function MyPage() {
           onDeleteChat={handleDeleteChat}
         />
 
+        <ClaudeImport onReload={reloadAfterImport} />
         <BackupBar onReload={loadChats} />
       </Sidebar>
 
@@ -318,6 +326,7 @@ export default function MyPage() {
                 pane={pane}
                 isFocused={paneId === panes.focused}
                 drafts={draftsRef.current}
+                target={target?.chatId === chatId ? target : null}
                 stream={streams[chatId]}
                 isBusy={chatId in streams}
                 isQueued={Object.keys(streams).indexOf(chatId) > 0}

@@ -12,12 +12,25 @@ export default async function handler(req, res) {
     // ==========================================
 
     if (req.method === "GET") {
-      const chats = await ChatSession.find({})
-        .select(
-          "_id title pinned archived projectId currentEngine createdAt updatedAt messages"
-        )
-        .sort({ updatedAt: -1 })
-        .lean();
+      // MongoDB counts the messages, so that they are not all loaded.
+      const chats = await ChatSession.aggregate([
+        { $sort: { updatedAt: -1 } },
+        {
+          $project: {
+            title: 1,
+            pinned: 1,
+            archived: 1,
+            projectId: 1,
+            currentEngine: 1,
+            createdAt: 1,
+            updatedAt: 1,
+            source: "$source.app",
+            messagesCount: {
+              $size: { $ifNull: ["$messages", []] },
+            },
+          },
+        },
+      ]);
 
       const chatList = chats.map((chat) => ({
         _id: chat._id.toString(),
@@ -28,7 +41,9 @@ export default async function handler(req, res) {
         currentEngine: chat.currentEngine,
         createdAt: chat.createdAt,
         updatedAt: chat.updatedAt,
-        messagesCount: chat.messages?.length || 0,
+        messagesCount: chat.messagesCount,
+        // "claude" for an imported chat.
+        source: chat.source || null,
       }));
 
       return res.status(200).json({
