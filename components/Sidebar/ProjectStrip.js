@@ -1,60 +1,144 @@
-import { MessagesSquareIcon, PlusIcon } from "lucide-react";
+import { useContext } from "react";
+
+import {
+  ArchiveIcon,
+  ChevronsRightIcon,
+  FolderPlusIcon,
+  MessagesSquareIcon,
+  SlidersHorizontalIcon,
+  SquarePenIcon,
+} from "lucide-react";
+
+import UIContext from "../../context/UIContext";
 
 import ProjectIcon from "./ProjectIcon";
 
-function StripButton({ label, selected, onClick, children }) {
+function StripButton({
+  label,
+  selected,
+  className = "",
+  children,
+  ...props
+}) {
   return (
     <button
       type="button"
       title={label}
       aria-label={label}
       aria-current={selected ? "true" : undefined}
-      onClick={onClick}
-      className="flex size-10 shrink-0 items-center justify-center rounded-xl text-muted-foreground outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring aria-[current=true]:bg-[var(--app-hover)] aria-[current=true]:text-foreground"
+      className={`flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-muted/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:text-[var(--app-accent-soft)] aria-[current=true]:bg-[var(--app-hover)] aria-[current=true]:text-foreground [&_svg]:size-4.5 ${className}`}
+      {...props}
     >
       {children}
     </button>
   );
 }
 
-// The narrow row of icons that switches between projects.
+/*
+ * The column of small icons: new chat, new project, the projects and
+ * the AI settings. In the slim size it is the whole sidebar.
+ */
 export default function ProjectStrip({
   projects,
   selectedProjectId,
+  view,
   onSelect,
-  onCreate,
+  onViewChange,
+  onNewChat,
+  onNewProject,
 }) {
+  const { aside, setAside, settingsOpen, setSettingsOpen } =
+    useContext(UIContext);
+
+  const isSlim = aside === "slim";
+
+  // The icons alone cannot show the chats, so the list opens.
+  const open = (projectId, nextView) => {
+    onSelect(projectId);
+
+    if (isSlim) {
+      onViewChange(nextView);
+      setAside("full");
+    }
+  };
+
+  const isArchive = isSlim && view === "archive";
+
   return (
-    <nav
-      aria-label="Projects"
-      className="chat-scroll flex w-14 shrink-0 flex-col items-center gap-1 overflow-y-auto border-r border-border bg-background px-1 py-2"
-    >
-      <StripButton
-        label="All chats"
-        selected={!selectedProjectId}
-        onClick={() => onSelect(null)}
-      >
-        <MessagesSquareIcon className="size-5" />
-      </StripButton>
-
-      {projects.map((project) => (
+    <>
+      <div className="flex shrink-0 flex-col items-center gap-1 border-b border-border pb-2">
         <StripButton
-          key={project._id}
-          label={project.name}
-          selected={project._id === selectedProjectId}
-          onClick={() => onSelect(project._id)}
+          label="New chat"
+          className="text-[var(--app-accent)] hover:text-[var(--app-accent-soft)]"
+          onClick={onNewChat}
         >
-          <ProjectIcon
-            icon={project.icon}
-            color={project.color}
-            className="size-5"
-          />
+          <SquarePenIcon />
         </StripButton>
-      ))}
 
-      <StripButton label="New project" onClick={onCreate}>
-        <PlusIcon className="size-5" />
-      </StripButton>
-    </nav>
+        <StripButton label="New project" onClick={onNewProject}>
+          <FolderPlusIcon />
+        </StripButton>
+      </div>
+
+      <nav
+        aria-label="Projects"
+        className="chat-scroll flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto py-2"
+      >
+        <StripButton
+          label="All chats"
+          selected={!selectedProjectId && !isArchive}
+          onClick={() => open(null, "chats")}
+        >
+          <MessagesSquareIcon />
+        </StripButton>
+
+        {projects.map((project) => (
+          <StripButton
+            key={project._id}
+            label={project.name}
+            selected={
+              project._id === selectedProjectId && !isArchive
+            }
+            onClick={() => open(project._id, "chats")}
+          >
+            <ProjectIcon
+              icon={project.icon}
+              color={project.color}
+              className="size-4.5"
+            />
+          </StripButton>
+        ))}
+      </nav>
+
+      <div className="flex shrink-0 flex-col items-center gap-1 border-t border-border py-2">
+        {/* In the full size, the switch above the chats does this. */}
+        {isSlim && (
+          <StripButton
+            label="Archive"
+            selected={isArchive}
+            onClick={() => open(null, "archive")}
+          >
+            <ArchiveIcon />
+          </StripButton>
+        )}
+
+        <StripButton
+          label="AI settings"
+          aria-expanded={settingsOpen}
+          onClick={() => setSettingsOpen(!settingsOpen)}
+        >
+          <SlidersHorizontalIcon />
+        </StripButton>
+
+        {isSlim && (
+          <StripButton
+            label="Expand sidebar"
+            onClick={() => setAside("full")}
+          >
+            <ChevronsRightIcon />
+          </StripButton>
+        )}
+      </div>
+    </>
   );
 }

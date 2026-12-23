@@ -7,6 +7,7 @@ import {
 } from "react";
 
 import {
+  ArchiveRestoreIcon,
   CircleAlertIcon,
   CpuIcon,
   PanelLeftIcon,
@@ -52,11 +53,11 @@ function ChatHeader({
   title,
   project,
   engine,
+  onUnarchive,
   isMarkdownEnabled,
   onToggleMarkdown,
 }) {
-  const { asideExpanded, setAsideExpanded } =
-    useContext(UIContext);
+  const { aside, setAside } = useContext(UIContext);
 
   const label = isMarkdownEnabled
     ? "Show plain text"
@@ -65,14 +66,14 @@ function ChatHeader({
   return (
     <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border px-3.5">
       <div className="flex min-w-0 items-center gap-2.5">
-        {!asideExpanded && (
+        {aside === "hidden" && (
           <Button
             type="button"
             variant="ghost"
             size="icon"
             title="Show sidebar"
             aria-label="Show sidebar"
-            onClick={() => setAsideExpanded(true)}
+            onClick={() => setAside("full")}
           >
             <PanelLeftIcon />
           </Button>
@@ -110,18 +111,32 @@ function ChatHeader({
         </div>
       </div>
 
-      <Button
-        type="button"
-        variant="outline"
-        size="icon"
-        aria-pressed={isMarkdownEnabled}
-        title={label}
-        aria-label={label}
-        className="aria-pressed:text-[var(--app-accent-soft)]"
-        onClick={onToggleMarkdown}
-      >
-        <BsMarkdown />
-      </Button>
+      <div className="flex shrink-0 items-center gap-2">
+        {onUnarchive && (
+          <Button
+            type="button"
+            variant="secondary"
+            title="This chat is in the archive. Put it back in your list."
+            onClick={onUnarchive}
+          >
+            <ArchiveRestoreIcon />
+            Unarchive
+          </Button>
+        )}
+
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          aria-pressed={isMarkdownEnabled}
+          title={label}
+          aria-label={label}
+          className="aria-pressed:text-[var(--app-accent-soft)]"
+          onClick={onToggleMarkdown}
+        >
+          <BsMarkdown />
+        </Button>
+      </div>
     </header>
   );
 }
@@ -334,18 +349,11 @@ export default function ChatComponent({
   activeEngine,
   onEngineChange,
 
-  systemPrompt,
-  onSystemPromptChange,
-  onSystemPromptBlur,
-
-  mode,
   act,
-  onModeChange,
   onActChange,
 
-  enableThinking,
-  onThinkingChange,
-  onShowReasoningChange,
+  showReasoning,
+  onUnarchive,
 }) {
   const {
     activeChatId,
@@ -360,9 +368,6 @@ export default function ChatComponent({
 
   const draftsRef = useRef({});
 
-  const showReasoning =
-    activeChat?.settings?.showReasoning ?? true;
-
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <div className="chat-ui dark flex min-h-0 flex-1 flex-col bg-background">
@@ -370,6 +375,9 @@ export default function ChatComponent({
           title={activeChat?.title || "New Chat"}
           project={activeProject}
           engine={activeChat?.currentEngine}
+          onUnarchive={
+            activeChat?.archived ? onUnarchive : undefined
+          }
           isMarkdownEnabled={isMarkdownFormatEnabled}
           onToggleMarkdown={() =>
             setIsMarkdownFormatEnabled(
@@ -418,17 +426,8 @@ export default function ChatComponent({
         engines={engines}
         activeEngine={activeEngine}
         onEngineChange={onEngineChange}
-        systemPrompt={systemPrompt}
-        onSystemPromptChange={onSystemPromptChange}
-        onSystemPromptBlur={onSystemPromptBlur}
-        mode={mode}
         act={act}
-        onModeChange={onModeChange}
         onActChange={onActChange}
-        enableThinking={enableThinking}
-        showReasoning={showReasoning}
-        onThinkingChange={onThinkingChange}
-        onShowReasoningChange={onShowReasoningChange}
       />
     </div>
   );

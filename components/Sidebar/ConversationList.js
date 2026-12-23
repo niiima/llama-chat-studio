@@ -9,7 +9,6 @@ import {
 import { flushSync } from "react-dom";
 
 import {
-  PlusIcon,
   SearchIcon,
   Settings2Icon,
   XIcon,
@@ -22,6 +21,7 @@ import { groupChats } from "../../lib/chat/groupChats";
 
 import ConversationItem from "./ConversationItem";
 import ProjectIcon from "./ProjectIcon";
+import ViewSwitch from "./ViewSwitch";
 
 function ProjectHeader({ project, onEdit }) {
   return (
@@ -65,16 +65,32 @@ function ProjectHeader({ project, onEdit }) {
   );
 }
 
-// project: list only its chats. Without one, all chats are listed.
+function emptyText(view, project) {
+  if (view === "archive") {
+    return project
+      ? "No archived chats in this project."
+      : "Nothing archived yet. Archive a chat to keep it here, out of your main list.";
+  }
+
+  return project
+    ? "No chats in this project yet. Start one with New chat, or move one here from All chats."
+    : "Your chats will be listed here.";
+}
+
+/*
+ * project: list only its chats. Without one, all chats are listed.
+ * view: "chats" or "archive".
+ */
 export default function ConversationList({
   chats: allChats,
   projects,
   project,
   onEditProject,
+  view,
+  onViewChange,
   activeChatId,
   answeringChatId,
   loading,
-  onNewChat,
   onSelectChat,
   onUpdateChat,
   onDeleteChat,
@@ -82,17 +98,25 @@ export default function ConversationList({
   const [searchText, setSearchText] = useState("");
   const searchRef = useRef(null);
 
-  const { setAsideExpanded } = useContext(UIContext);
+  const { setAside } = useContext(UIContext);
 
-  const chats = useMemo(
-    () =>
-      project
-        ? allChats.filter(
-            (chat) => chat.projectId === project._id
-          )
-        : allChats,
-    [allChats, project]
-  );
+  const isArchive = view === "archive";
+
+  const { chats, archivedCount } = useMemo(() => {
+    const inProject = project
+      ? allChats.filter(
+          (chat) => chat.projectId === project._id
+        )
+      : allChats;
+
+    return {
+      chats: inProject.filter(
+        (chat) => Boolean(chat.archived) === isArchive
+      ),
+      archivedCount: inProject.filter((chat) => chat.archived)
+        .length,
+    };
+  }, [allChats, project, isArchive]);
 
   const query = searchText.trim().toLowerCase();
 
@@ -105,8 +129,13 @@ export default function ConversationList({
         )
       : chats;
 
-    return groupChats(found);
-  }, [chats, query]);
+    // A pin counts again once the chat is out of the archive.
+    return groupChats(
+      isArchive
+        ? found.map((chat) => ({ ...chat, pinned: false }))
+        : found
+    );
+  }, [chats, query, isArchive]);
 
   useEffect(() => {
     const handleKeyDown = (event) => {
@@ -120,7 +149,7 @@ export default function ConversationList({
         event.preventDefault();
 
         // A hidden sidebar takes focus only once it is open.
-        flushSync(() => setAsideExpanded(true));
+        flushSync(() => setAside("full"));
         searchRef.current?.focus();
       }
     };
@@ -129,11 +158,11 @@ export default function ConversationList({
 
     return () =>
       document.removeEventListener("keydown", handleKeyDown);
-  }, [setAsideExpanded]);
+  }, [setAside]);
 
   return (
     <>
-      <div className="flex shrink-0 flex-col gap-2 px-3 pt-1 pb-2">
+      <div className="flex shrink-0 flex-col gap-2 px-3 pt-0.5 pb-2">
         {project && (
           <ProjectHeader
             project={project}
@@ -141,15 +170,11 @@ export default function ConversationList({
           />
         )}
 
-        <Button
-          type="button"
-          size="lg"
-          className="w-full font-semibold"
-          onClick={onNewChat}
-        >
-          <PlusIcon />
-          New chat
-        </Button>
+        <ViewSwitch
+          view={view}
+          archivedCount={archivedCount}
+          onChange={onViewChange}
+        />
 
         <div className="relative">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -168,7 +193,11 @@ export default function ConversationList({
                 setSearchText("");
               }
             }}
-            placeholder="Search titles (Ctrl+K)"
+            placeholder={
+              isArchive
+                ? "Search archive (Ctrl+K)"
+                : "Search titles (Ctrl+K)"
+            }
             aria-label="Search chat titles"
             className="h-9 w-full rounded-lg border border-border bg-background px-8.5 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring"
           />
@@ -193,8 +222,11 @@ export default function ConversationList({
       </div>
 
       <nav
-        aria-label="Chat list"
-        className="chat-scroll min-h-0 flex-1 overflow-y-auto px-2 pb-4"
+        // A new list each time, so that it slides in.
+        key={view}
+        aria-label={isArchive ? "Archived chats" : "Chat list"}
+        data-view={view}
+        className="view-list chat-scroll min-h-0 flex-1 overflow-y-auto px-2 pb-4"
       >
         {loading ? (
           <p className="px-3 py-6 text-sm text-muted-foreground">
@@ -207,9 +239,7 @@ export default function ConversationList({
           >
             {query
               ? `No title contains “${searchText.trim()}”.`
-              : project
-                ? "No chats in this project yet. Start one with New chat, or move one here from All chats."
-                : "Your chats will be listed here."}
+              : emptyText(view, project)}
           </p>
         ) : (
           groups.map((group) => (

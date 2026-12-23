@@ -19,12 +19,15 @@ import ConversationList from "../components/Sidebar/ConversationList.js";
 import ProjectDialog from "../components/Sidebar/ProjectDialog.js";
 import ProjectStrip from "../components/Sidebar/ProjectStrip.js";
 
+import SettingsSidebar from "../components/Settings/SettingsSidebar.js";
+
 import useChat from "../hooks/useChat";
 
 export default function MyPage() {
   const {
-    asideExpanded,
-    closeAsideIfNarrow,
+    aside,
+    settingsOpen,
+    closeDrawer,
   } = useContext(UIContext);
 
   const {
@@ -61,6 +64,9 @@ export default function MyPage() {
   // The project listed in the sidebar. null: all chats.
   const [selectedProjectId, setSelectedProjectId] =
     useState(null);
+
+  // The list in the sidebar: "chats" or "archive".
+  const [view, setView] = useState("chats");
 
   // Open dialog: { project }, without a project for a new one.
   const [projectDialog, setProjectDialog] = useState(null);
@@ -117,9 +123,10 @@ export default function MyPage() {
   useEffect(() => {
     if (isLoadingChats) return;
     if (activeChatId) return;
-    if (chats.length === 0) return;
 
-    selectChat(chats[0]._id);
+    const first = chats.find((chat) => !chat.archived);
+
+    if (first) selectChat(first._id);
   }, [isLoadingChats, activeChatId, chats.length]);
 
   // ==========================================
@@ -146,7 +153,7 @@ export default function MyPage() {
   // ==========================================
 
   const handleSelectChat = (chatId) => {
-    closeAsideIfNarrow();
+    closeDrawer();
 
     selectChat(chatId).catch((error) => {
       console.error("handleSelectChat:", error);
@@ -154,7 +161,8 @@ export default function MyPage() {
   };
 
   const handleNewChat = async () => {
-    closeAsideIfNarrow();
+    closeDrawer();
+    setView("chats");
 
     const projectId = selectedProject?._id || null;
 
@@ -168,6 +176,7 @@ export default function MyPage() {
     // One empty chat is enough.
     if (
       isSameProject &&
+      !current?.archived &&
       current?.messagesCount === 0 &&
       stream?.chatId !== activeChatId
     ) {
@@ -234,6 +243,22 @@ export default function MyPage() {
         "handleNewChat:",
         error
       );
+    }
+  };
+
+  // ==========================================
+  // ARCHIVE
+  // ==========================================
+
+  const handleUnarchive = async () => {
+    try {
+      await updateChatDetails(activeChatId, {
+        archived: false,
+      });
+
+      setView("chats");
+    } catch (error) {
+      console.error("handleUnarchive:", error);
     }
   };
 
@@ -404,6 +429,9 @@ export default function MyPage() {
   // RENDER
   // ==========================================
 
+  const showReasoning =
+    activeChat?.settings?.showReasoning ?? true;
+
 return (
   <>
     <Head>
@@ -415,8 +443,11 @@ return (
         <ProjectStrip
           projects={projects}
           selectedProjectId={selectedProject?._id}
+          view={view}
           onSelect={setSelectedProjectId}
-          onCreate={() => setProjectDialog({})}
+          onViewChange={setView}
+          onNewChat={handleNewChat}
+          onNewProject={() => setProjectDialog({})}
         />
       }
     >
@@ -429,10 +460,11 @@ return (
         onEditProject={() =>
           setProjectDialog({ project: selectedProject })
         }
+        view={view}
+        onViewChange={setView}
         activeChatId={activeChatId}
         answeringChatId={stream?.chatId}
         loading={isLoadingChats}
-        onNewChat={handleNewChat}
         onSelectChat={handleSelectChat}
         onUpdateChat={updateChatDetails}
         onDeleteChat={deleteChat}
@@ -452,7 +484,8 @@ return (
 
     <main
       className="app-main"
-      data-aside={asideExpanded}
+      data-aside={aside}
+      data-settings={settingsOpen}
     >
       <ChatComponent
         stream={stream}
@@ -471,29 +504,28 @@ return (
         onEngineChange={
           handleEngineChange
         }
-        systemPrompt={systemPrompt}
-        onSystemPromptChange={
-          setSystemPrompt
-        }
-        onSystemPromptBlur={
-          handleSystemPromptBlur
-        }
-        mode={AIstate.mode}
         act={AIstate.act}
-        onModeChange={handleModeChange}
         onActChange={handleActChange}
-        enableThinking={
-          activeChat?.settings?.enableThinking ??
-          true
-        }
-        onThinkingChange={
-          handleThinkingChange
-        }
-        onShowReasoningChange={
-          handleShowReasoningChange
-        }
+        showReasoning={showReasoning}
+        onUnarchive={handleUnarchive}
       />
     </main>
+
+    <SettingsSidebar
+      systemPrompt={systemPrompt}
+      onSystemPromptChange={setSystemPrompt}
+      onSystemPromptBlur={handleSystemPromptBlur}
+      mode={AIstate.mode}
+      act={AIstate.act}
+      onModeChange={handleModeChange}
+      onActChange={handleActChange}
+      enableThinking={
+        activeChat?.settings?.enableThinking ?? true
+      }
+      showReasoning={showReasoning}
+      onThinkingChange={handleThinkingChange}
+      onShowReasoningChange={handleShowReasoningChange}
+    />
   </>
 );
 }

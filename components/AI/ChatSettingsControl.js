@@ -1,19 +1,30 @@
 import React, {
   useContext,
   useEffect,
-  useRef,
-  useState,
 } from "react";
 
 import { Leva, useControls } from "leva";
 
 import AIContext from "../../context/AIContext";
+import ChatContext from "../../context/ChatContext";
+
+// Saved with each chat.
+const SAVED_KEYS = [
+  "max_response_tokens",
+  "temperature",
+  "top_p",
+  "top_k",
+  "frequency_penalty",
+  "presence_penalty",
+];
 
 export default function ChatSettingsControl() {
   const {
     setAIState,
     activeEngine,
   } = useContext(AIContext);
+
+  const { activeChat } = useContext(ChatContext);
 
   const engine = activeEngine;
 
@@ -40,12 +51,7 @@ export default function ChatSettingsControl() {
       engine?.presence_penalty ?? 0,
   };
 
-  const [autoHide, setAutoHide] = useState(true);
-  const [collapsed, setCollapsed] = useState(false);
-
-  const containerRef = useRef(null);
-
-  const [values] = useControls(
+  const [values, setValues] = useControls(
     "Generation",
     () => ({
       max_tokens: {
@@ -99,6 +105,24 @@ export default function ChatSettingsControl() {
     }),
     [engine?.key]
   );
+
+  // Opening a chat puts its saved numbers on the sliders. Another model
+  // picked in the chat starts from that model's defaults.
+  useEffect(() => {
+    if (!activeChat) return;
+
+    const chatEngine = activeChat.currentEngine;
+
+    if (chatEngine && chatEngine !== engine?.key) return;
+
+    const saved = Object.fromEntries(
+      SAVED_KEYS.filter((key) => activeChat.settings?.[key] != null).map(
+        (key) => [key, activeChat.settings[key]]
+      )
+    );
+
+    setValues(saved);
+  }, [activeChat?._id, engine?.key]);
 
   useEffect(() => {
     if (!values) return;
@@ -160,166 +184,9 @@ export default function ChatSettingsControl() {
     setAIState,
   ]);
 
-  /*
-   * Collapse when clicking outside.
-   */
-  useEffect(() => {
-    if (!autoHide || collapsed) {
-      return;
-    }
-
-    const handlePointerDown = (event) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(event.target)
-      ) {
-        setCollapsed(true);
-      }
-    };
-
-    document.addEventListener(
-      "pointerdown",
-      handlePointerDown
-    );
-
-    return () => {
-      document.removeEventListener(
-        "pointerdown",
-        handlePointerDown
-      );
-    };
-  }, [autoHide, collapsed]);
-
-  /*
-   * Keep the panel expanded while auto-hide is disabled.
-   */
-  useEffect(() => {
-    if (!autoHide) {
-      setCollapsed(false);
-    }
-  }, [autoHide]);
-
   return (
-    <div
-      ref={containerRef}
-      style={{
-        width: "100%",
-        position: "relative",
-        color: "var(--app-text)",
-      }}
-    >
-      {/* Custom header / auto-hide control */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          minHeight: 38,
-          padding: "0 10px",
-          background: "var(--app-panel)",
-          border: "1px solid var(--app-line)",
-          borderRadius: collapsed ? 8 : "8px 8px 0 0",
-          color: "var(--app-text)",
-          boxSizing: "border-box",
-        }}
-      >
-        <button
-          type="button"
-          onClick={() =>
-            setCollapsed((previous) => !previous)
-          }
-          aria-label={
-            collapsed
-              ? "Expand generation settings"
-              : "Collapse generation settings"
-          }
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            flex: 1,
-            minWidth: 0,
-            padding: 0,
-            border: 0,
-            background: "transparent",
-            color: "var(--app-text)",
-            cursor: "pointer",
-            fontSize: 13,
-            fontWeight: 600,
-            textAlign: "left",
-          }}
-        >
-          <span
-            style={{
-              width: 18,
-              height: 18,
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: 4,
-              background: "var(--app-line)",
-              color: "var(--app-text)",
-              fontSize: 13,
-              flexShrink: 0,
-            }}
-          >
-            {collapsed ? "›" : "⌄"}
-          </span>
-
-          <span>Generation</span>
-        </button>
-
-        <label
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 6,
-            color: "var(--app-text-soft)",
-            fontSize: 11,
-            cursor: "pointer",
-            userSelect: "none",
-          }}
-          onClick={(event) =>
-            event.stopPropagation()
-          }
-        >
-          <input
-            type="checkbox"
-            checked={autoHide}
-            onChange={(event) => {
-              setAutoHide(event.target.checked);
-            }}
-            style={{
-              accentColor: "var(--app-accent)",
-              cursor: "pointer",
-            }}
-          />
-
-          Auto hide
-        </label>
-      </div>
-
-      {!collapsed && (
-        <div
-          className="chat-settings-leva"
-          style={{
-            width: "100%",
-            border: "1px solid var(--app-line)",
-            borderTop: 0,
-            borderRadius: "0 0 8px 8px",
-            overflow: "hidden",
-          }}
-        >
-          <Leva
-            fill
-            flat={false}
-            oneLineLabels
-            hideTitleBar={true}
-            collapsed={false}
-            hidden={false}
-          />
-        </div>
-      )}
+    <div className="chat-settings-leva">
+      <Leva fill oneLineLabels titleBar={false} />
     </div>
   );
 }

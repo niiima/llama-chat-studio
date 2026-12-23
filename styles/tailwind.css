@@ -14,6 +14,7 @@
 @source "../components/ui";
 @source "../components/chat";
 @source "../components/Sidebar";
+@source "../components/Settings";
 @source "../components/ChatComponent.js";
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -95,6 +96,141 @@
   .chat-scroll {
     scrollbar-width: thin;
     scrollbar-color: var(--border) transparent;
+  }
+
+  /* ---------- Chats or archive ---------- */
+
+  .view-switch {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    height: 2.5rem;
+    border-radius: 0.75rem;
+    background: var(--background);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+
+  /*
+   * The edge in front arrives first and the other one follows, so
+   * the thumb stretches on its way.
+   */
+  .view-switch-thumb {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    right: calc(50% + 1px);
+    border-radius: 0.6rem;
+    background: var(--primary);
+    transition:
+      left 0.2s cubic-bezier(0.3, 0, 0.2, 1),
+      right 0.48s cubic-bezier(0.3, 1.45, 0.5, 1);
+  }
+
+  .view-switch[data-view="archive"] .view-switch-thumb {
+    left: calc(50% + 1px);
+    right: 3px;
+    transition:
+      left 0.48s cubic-bezier(0.3, 1.45, 0.5, 1),
+      right 0.2s cubic-bezier(0.3, 0, 0.2, 1);
+  }
+
+  .view-switch button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-width: 0;
+    border-radius: 0.6rem;
+    outline: none;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+    font-weight: 600;
+    transition: color 0.25s;
+  }
+
+  .view-switch button:hover {
+    color: var(--foreground);
+  }
+
+  .view-switch button[aria-pressed="true"] {
+    color: var(--primary-foreground);
+  }
+
+  .view-switch button:focus-visible {
+    box-shadow:
+      0 0 0 2px var(--card),
+      0 0 0 4px var(--ring);
+  }
+
+  .view-switch-icon {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    overflow: visible;
+  }
+
+  .view-switch-lid {
+    transform-origin: 22px 8px;
+    transition: transform 0.5s cubic-bezier(0.3, 1.8, 0.5, 1);
+  }
+
+  [aria-pressed="true"] > .view-switch-icon > .view-switch-lid {
+    transform: translateY(-1.5px) rotate(14deg);
+  }
+
+  .view-switch-line {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+    opacity: 0;
+    transition:
+      stroke-dashoffset 0.3s,
+      opacity 0.1s;
+  }
+
+  [aria-pressed="true"] > .view-switch-icon > .view-switch-line {
+    stroke-dashoffset: 0;
+    opacity: 1;
+    transition-delay: 0.18s;
+  }
+
+  [aria-pressed="true"]
+    > .view-switch-icon
+    > .view-switch-line:last-child {
+    transition-delay: 0.34s;
+  }
+
+  .view-switch-count {
+    min-width: 1.25rem;
+    padding: 0 0.3rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, currentColor 16%, transparent);
+    font-size: 0.7rem;
+    line-height: 1.25rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The list comes from the side of its half of the switch. */
+  .view-list {
+    --from: -1.5rem;
+
+    animation: view-list-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .view-list[data-view="archive"] {
+    --from: 1.5rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .view-switch *,
+    .view-switch[data-view="archive"] .view-switch-thumb {
+      transition: none;
+    }
+
+    .view-list {
+      animation: none;
+    }
   }
 
   /* ---------- Answers in Markdown ---------- */
@@ -314,6 +450,13 @@
     .chat-shimmer {
       animation: none;
     }
+  }
+}
+
+@keyframes view-list-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
   }
 }
 

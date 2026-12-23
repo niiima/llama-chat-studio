@@ -1,4 +1,6 @@
 module.exports = {
+  // The dev badge would cover the settings button. Errors still show.
+  devIndicators: false,
   // These two stop "next dev" from writing an AGENTS.md file into the project.
   agentRules: false,
   experimental: { agentUpgrade: false },

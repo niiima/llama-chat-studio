@@ -111,6 +111,12 @@ const ChatSessionSchema = new mongoose.Schema({
     default: false,
   },
 
+  // Out of the main list, in the archive.
+  archived: {
+    type: Boolean,
+    default: false,
+  },
+
   // null: not in a project.
   projectId: {
     type: mongoose.Schema.Types.ObjectId,

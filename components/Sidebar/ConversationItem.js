@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import moment from "moment";
 
 import {
+  ArchiveIcon,
+  ArchiveRestoreIcon,
   CheckIcon,
   FolderInputIcon,
   PencilIcon,
@@ -218,6 +220,11 @@ export default function ConversationItem({
   const PinToggleIcon = chat.pinned ? PinOffIcon : PinIcon;
   const pinLabel = chat.pinned ? "Unpin" : "Pin";
 
+  const ArchiveToggleIcon = chat.archived
+    ? ArchiveRestoreIcon
+    : ArchiveIcon;
+  const archiveLabel = chat.archived ? "Unarchive" : "Archive";
+
   return (
     <li>
       {mode === "rename" ? (
@@ -281,23 +288,46 @@ export default function ConversationItem({
 
           {/* Always there on a touch screen, which has no hover. */}
           <div className="flex w-0 shrink-0 items-center overflow-hidden group-focus-within/item:w-auto group-focus-within/item:overflow-visible group-focus-within/item:pr-1 group-hover/item:w-auto group-hover/item:overflow-visible group-hover/item:pr-1 pointer-coarse:w-auto pointer-coarse:pr-1">
+            {!chat.archived && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                title={pinLabel}
+                aria-label={`${pinLabel} ${title}`}
+                onClick={() =>
+                  run(
+                    () =>
+                      onUpdate(chat._id, {
+                        pinned: !chat.pinned,
+                      }),
+                    "The pin was not saved."
+                  )
+                }
+              >
+                <PinToggleIcon />
+              </Button>
+            )}
+
             <Button
               type="button"
               variant="ghost"
               size="icon-xs"
-              title={pinLabel}
-              aria-label={`${pinLabel} ${title}`}
+              title={archiveLabel}
+              aria-label={`${archiveLabel} ${title}`}
               onClick={() =>
                 run(
                   () =>
                     onUpdate(chat._id, {
-                      pinned: !chat.pinned,
+                      archived: !chat.archived,
                     }),
-                  "The pin was not saved."
+                  chat.archived
+                    ? "The chat was not unarchived."
+                    : "The chat was not archived."
                 )
               }
             >
-              <PinToggleIcon />
+              <ArchiveToggleIcon />
             </Button>
 
             <Button

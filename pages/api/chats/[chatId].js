@@ -54,7 +54,7 @@ export default async function handler(req, res) {
 
       const update = {};
 
-      // A new title, pin or project does not make an old chat recent.
+      // A new title, pin, project or archiving does not make an old chat recent.
       if (body.currentEngine || body.settings) {
         update.updatedAt = new Date();
       }
@@ -73,6 +73,14 @@ export default async function handler(req, res) {
 
       if (typeof body.pinned === "boolean") {
         update.pinned = body.pinned;
+      }
+
+      // ------------------------------------------
+      // Archived
+      // ------------------------------------------
+
+      if (typeof body.archived === "boolean") {
+        update.archived = body.archived;
       }
 
       // ------------------------------------------

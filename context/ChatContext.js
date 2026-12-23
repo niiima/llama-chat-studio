@@ -210,6 +210,37 @@ export function ChatProvider({ children }) {
   );
 
   // ==========================================
+  // LEAVE CHAT
+  // ==========================================
+
+  // Opens another chat after this one is deleted or archived.
+  const leaveChat = useCallback(
+    async (chatId) => {
+      const others = chats.filter(
+        (chat) => chat._id !== chatId && !chat.archived
+      );
+
+      const projectId = activeChat?.projectId || null;
+
+      // Stay in the project while it has other chats.
+      const next =
+        others.find(
+          (chat) => (chat.projectId || null) === projectId
+        ) || others[0];
+
+      if (next) {
+        // The chat is gone by now, also if this fails.
+        await loadChat(next._id).catch(() => {});
+      } else {
+        setActiveChatId(null);
+        setActiveChat(null);
+        setMessages([]);
+      }
+    },
+    [activeChat, chats, loadChat]
+  );
+
+  // ==========================================
   // DELETE CHAT
   // ==========================================
 
@@ -246,30 +277,12 @@ export function ChatProvider({ children }) {
        * select another one.
        */
       if (chatId === activeChatId) {
-        const remainingChats = chats.filter(
-          (chat) => chat._id !== chatId
-        );
-
-        const projectId = activeChat?.projectId || null;
-
-        // Stay in the project while it has other chats.
-        const next =
-          remainingChats.find(
-            (chat) => (chat.projectId || null) === projectId
-          ) || remainingChats[0];
-
-        if (next) {
-          await loadChat(next._id);
-        } else {
-          setActiveChatId(null);
-          setActiveChat(null);
-          setMessages([]);
-        }
+        await leaveChat(chatId);
       }
 
       return true;
     },
-    [activeChatId, activeChat, chats, loadChat]
+    [activeChatId, leaveChat]
   );
 
   // ==========================================
@@ -533,10 +546,11 @@ export function ChatProvider({ children }) {
   );
 
   // ==========================================
-  // UPDATE TITLE, PIN OR PROJECT
+  // UPDATE TITLE, PIN, PROJECT OR ARCHIVE
   // ==========================================
 
-  // changes: { title }, { pinned } or { projectId }, for any chat in the list.
+  // changes: { title }, { pinned }, { projectId } or { archived },
+  // for any chat in the list.
   const updateChatDetails = useCallback(
     async (chatId, changes) => {
       const response = await fetch(
@@ -564,6 +578,7 @@ export function ChatProvider({ children }) {
         title: chat.title,
         pinned: Boolean(chat.pinned),
         projectId: chat.projectId || null,
+        archived: Boolean(chat.archived),
       };
 
       updateChatInList({ _id: chatId, ...details });
@@ -573,8 +588,15 @@ export function ChatProvider({ children }) {
           ? { ...previous, ...details }
           : previous
       );
+
+      if (
+        changes.archived &&
+        chatId === activeChatIdRef.current
+      ) {
+        await leaveChat(chatId);
+      }
     },
-    [updateChatInList]
+    [updateChatInList, leaveChat]
   );
 
   // ==========================================
