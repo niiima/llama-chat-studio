@@ -16,6 +16,8 @@ import UIContext from "../context/UIContext.js";
 
 import Sidebar from "../components/Sidebar/Sidebar.js";
 import ConversationList from "../components/Sidebar/ConversationList.js";
+import ProjectDialog from "../components/Sidebar/ProjectDialog.js";
+import ProjectStrip from "../components/Sidebar/ProjectStrip.js";
 
 import useChat from "../hooks/useChat";
 
@@ -38,6 +40,10 @@ export default function MyPage() {
     deleteChat,
     updateChatDetails,
 
+    projects,
+    saveProject,
+    deleteProject,
+
     updateActiveChatSettings,
     updateCurrentEngine,
   } = useContext(ChatContext);
@@ -51,6 +57,18 @@ export default function MyPage() {
 
   const [systemPrompt, setSystemPrompt] =
     useState("");
+
+  // The project listed in the sidebar. null: all chats.
+  const [selectedProjectId, setSelectedProjectId] =
+    useState(null);
+
+  // Open dialog: { project }, without a project for a new one.
+  const [projectDialog, setProjectDialog] = useState(null);
+
+  const selectedProject =
+    projects.find(
+      (project) => project._id === selectedProjectId
+    ) || null;
 
   // ==========================================
   // LOAD ACTIVE CHAT SETTINGS
@@ -138,12 +156,18 @@ export default function MyPage() {
   const handleNewChat = async () => {
     closeAsideIfNarrow();
 
-    // One empty chat is enough.
+    const projectId = selectedProject?._id || null;
+
     const current = chats.find(
       (chat) => chat._id === activeChatId
     );
 
+    const isSameProject =
+      (current?.projectId || null) === projectId;
+
+    // One empty chat is enough.
     if (
+      isSameProject &&
       current?.messagesCount === 0 &&
       stream?.chatId !== activeChatId
     ) {
@@ -162,8 +186,9 @@ export default function MyPage() {
     await createChat(
       activeEngine.key,
       {
+        // Written for the chats of one project only.
         systemPrompt:
-          systemPrompt || "",
+          (isSameProject && systemPrompt) || "",
 
         temperature:
           AIstate.temperature ??
@@ -201,7 +226,8 @@ export default function MyPage() {
 
         enableThinking: true,
         showReasoning: true,
-      }
+      },
+      projectId
     );
     } catch (error) {
       console.error(
@@ -209,6 +235,19 @@ export default function MyPage() {
         error
       );
     }
+  };
+
+  // ==========================================
+  // PROJECTS
+  // ==========================================
+
+  const handleSaveProject = async (fields) => {
+    const project = await saveProject(
+      projectDialog.project?._id,
+      fields
+    );
+
+    setSelectedProjectId(project._id);
   };
 
   // ==========================================
@@ -371,9 +410,25 @@ return (
       <title>LlamaChat Studio</title>
     </Head>
 
-    <Sidebar>
+    <Sidebar
+      strip={
+        <ProjectStrip
+          projects={projects}
+          selectedProjectId={selectedProject?._id}
+          onSelect={setSelectedProjectId}
+          onCreate={() => setProjectDialog({})}
+        />
+      }
+    >
       <ConversationList
+        // Each project starts with an empty search.
+        key={selectedProject?._id || "all"}
         chats={chats}
+        projects={projects}
+        project={selectedProject}
+        onEditProject={() =>
+          setProjectDialog({ project: selectedProject })
+        }
         activeChatId={activeChatId}
         answeringChatId={stream?.chatId}
         loading={isLoadingChats}
@@ -383,6 +438,17 @@ return (
         onDeleteChat={deleteChat}
       />
     </Sidebar>
+
+    {projectDialog && (
+      <ProjectDialog
+        project={projectDialog.project}
+        onSave={handleSaveProject}
+        onDelete={() =>
+          deleteProject(projectDialog.project._id)
+        }
+        onClose={() => setProjectDialog(null)}
+      />
+    )}
 
     <main
       className="app-main"

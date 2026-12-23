@@ -33,6 +33,7 @@ import UIContext from "../context/UIContext";
 
 import ChatControls from "./ChatControls";
 import Logo from "./Logo";
+import ProjectIcon from "./Sidebar/ProjectIcon";
 import ChatMessage from "./chat/ChatMessage";
 import Composer from "./chat/Composer";
 
@@ -49,6 +50,7 @@ function useStableCallback(callback) {
 
 function ChatHeader({
   title,
+  project,
   engine,
   isMarkdownEnabled,
   onToggleMarkdown,
@@ -84,12 +86,27 @@ function ChatHeader({
             {title}
           </div>
 
-          {engine && (
-            <div className="flex items-center gap-1 text-xs text-muted-foreground">
-              <CpuIcon className="size-3 shrink-0" />
-              <span className="truncate">{engine}</span>
-            </div>
-          )}
+          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+            {project && (
+              <>
+                <ProjectIcon
+                  icon={project.icon}
+                  color={project.color}
+                  className="size-3 shrink-0"
+                />
+                <span className="mr-2 truncate">
+                  {project.name}
+                </span>
+              </>
+            )}
+
+            {engine && (
+              <>
+                <CpuIcon className="size-3 shrink-0" />
+                <span className="truncate">{engine}</span>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
@@ -333,6 +350,7 @@ export default function ChatComponent({
   const {
     activeChatId,
     activeChat,
+    activeProject,
     messages,
     isLoading,
 
@@ -350,6 +368,7 @@ export default function ChatComponent({
       <div className="chat-ui dark flex min-h-0 flex-1 flex-col bg-background">
         <ChatHeader
           title={activeChat?.title || "New Chat"}
+          project={activeProject}
           engine={activeChat?.currentEngine}
           isMarkdownEnabled={isMarkdownFormatEnabled}
           onToggleMarkdown={() =>

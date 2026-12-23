@@ -9,8 +9,29 @@ import {
 
 const ChatContext = createContext(null);
 
+async function requestProject(path, method, body) {
+  const response = await fetch(`/api/projects${path}`, {
+    method,
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: body && JSON.stringify(body),
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(
+      data.message || "The project was not saved"
+    );
+  }
+
+  return data.project;
+}
+
 export function ChatProvider({ children }) {
   const [chats, setChats] = useState([]);
+  const [projects, setProjects] = useState([]);
   const [activeChatId, setActiveChatId] = useState(null);
   const [activeChat, setActiveChat] = useState(null);
 
@@ -42,13 +63,23 @@ export function ChatProvider({ children }) {
     setIsLoadingChats(true);
 
     try {
-      const response = await fetch("/api/chats");
+      /*
+       * Together, so that no chat can be used before the
+       * instructions of its project are here.
+       */
+      const [response, projectsResponse] = await Promise.all([
+        fetch("/api/chats"),
+        fetch("/api/projects"),
+      ]);
 
-      if (!response.ok) {
+      if (!response.ok || !projectsResponse.ok) {
         throw new Error("Failed to load chats");
       }
 
       const data = await response.json();
+      const projectsData = await projectsResponse.json();
+
+      setProjects(projectsData.projects || []);
 
       const loadedChats = data.chats || [];
 
@@ -126,7 +157,7 @@ export function ChatProvider({ children }) {
   // ==========================================
 
   const createChat = useCallback(
-    async (engine, settings = {}) => {
+    async (engine, settings = {}, projectId = null) => {
       const currentEngine =
         typeof engine === "string"
           ? engine
@@ -146,6 +177,7 @@ export function ChatProvider({ children }) {
         body: JSON.stringify({
           currentEngine,
           settings,
+          projectId,
         }),
       });
 
@@ -218,8 +250,16 @@ export function ChatProvider({ children }) {
           (chat) => chat._id !== chatId
         );
 
-        if (remainingChats.length > 0) {
-          await loadChat(remainingChats[0]._id);
+        const projectId = activeChat?.projectId || null;
+
+        // Stay in the project while it has other chats.
+        const next =
+          remainingChats.find(
+            (chat) => (chat.projectId || null) === projectId
+          ) || remainingChats[0];
+
+        if (next) {
+          await loadChat(next._id);
         } else {
           setActiveChatId(null);
           setActiveChat(null);
@@ -229,7 +269,7 @@ export function ChatProvider({ children }) {
 
       return true;
     },
-    [activeChatId, chats, loadChat]
+    [activeChatId, activeChat, chats, loadChat]
   );
 
   // ==========================================
@@ -493,10 +533,10 @@ export function ChatProvider({ children }) {
   );
 
   // ==========================================
-  // UPDATE TITLE OR PIN
+  // UPDATE TITLE, PIN OR PROJECT
   // ==========================================
 
-  // changes: { title } or { pinned }, for any chat in the list.
+  // changes: { title }, { pinned } or { projectId }, for any chat in the list.
   const updateChatDetails = useCallback(
     async (chatId, changes) => {
       const response = await fetch(
@@ -523,6 +563,7 @@ export function ChatProvider({ children }) {
       const details = {
         title: chat.title,
         pinned: Boolean(chat.pinned),
+        projectId: chat.projectId || null,
       };
 
       updateChatInList({ _id: chatId, ...details });
@@ -535,6 +576,50 @@ export function ChatProvider({ children }) {
     },
     [updateChatInList]
   );
+
+  // ==========================================
+  // PROJECTS
+  // ==========================================
+
+  const activeProject =
+    projects.find(
+      (project) => project._id === activeChat?.projectId
+    ) || null;
+
+  // Without an id it creates the project.
+  const saveProject = useCallback(async (projectId, fields) => {
+    const project = await requestProject(
+      projectId ? `/${projectId}` : "",
+      projectId ? "PATCH" : "POST",
+      fields
+    );
+
+    setProjects((previous) =>
+      projectId
+        ? previous.map((item) =>
+            item._id === projectId ? project : item
+          )
+        : [...previous, project]
+    );
+
+    return project;
+  }, []);
+
+  // The chats in it are kept, without a project.
+  const deleteProject = useCallback(async (projectId) => {
+    await requestProject(`/${projectId}`, "DELETE");
+
+    const release = (chat) =>
+      chat?.projectId === projectId
+        ? { ...chat, projectId: null }
+        : chat;
+
+    setProjects((previous) =>
+      previous.filter((item) => item._id !== projectId)
+    );
+    setChats((previous) => previous.map(release));
+    setActiveChat(release);
+  }, []);
 
   // ==========================================
   // CLEAR UI
@@ -574,6 +659,11 @@ export function ChatProvider({ children }) {
       activeChat,
       messages,
 
+      projects,
+      activeProject,
+      saveProject,
+      deleteProject,
+
       isLoading,
       setIsLoading,
 
@@ -609,6 +699,10 @@ export function ChatProvider({ children }) {
       activeChatId,
       activeChat,
       messages,
+      projects,
+      activeProject,
+      saveProject,
+      deleteProject,
       isLoading,
       isLoadingChats,
       isLoadingConversation,

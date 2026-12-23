@@ -1,6 +1,7 @@
 import { dbConnect } from "../../../config/db.js";
 import ChatSession from "../../../models/ChatSession.js";
 import mongoose from "mongoose";
+import { projectExists } from "../../../lib/projects/projectExists.js";
 
 export default async function handler(req, res) {
   const { chatId } = req.query;
@@ -53,7 +54,7 @@ export default async function handler(req, res) {
 
       const update = {};
 
-      // A new title or pin does not make an old chat recent.
+      // A new title, pin or project does not make an old chat recent.
       if (body.currentEngine || body.settings) {
         update.updatedAt = new Date();
       }
@@ -72,6 +73,24 @@ export default async function handler(req, res) {
 
       if (typeof body.pinned === "boolean") {
         update.pinned = body.pinned;
+      }
+
+      // ------------------------------------------
+      // Project (null takes the chat out of it)
+      // ------------------------------------------
+
+      if (body.projectId !== undefined) {
+        if (
+          body.projectId !== null &&
+          !(await projectExists(body.projectId))
+        ) {
+          return res.status(400).json({
+            success: false,
+            message: "Project not found",
+          });
+        }
+
+        update.projectId = body.projectId;
       }
 
       // ------------------------------------------

@@ -3,13 +3,18 @@ import { useEffect, useRef, useState } from "react";
 import moment from "moment";
 
 import {
+  CheckIcon,
+  FolderInputIcon,
   PencilIcon,
   PinIcon,
   PinOffIcon,
   Trash2Icon,
+  XIcon,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+
+import ProjectIcon from "./ProjectIcon";
 
 function RenameBox({ title, onSave, onCancel }) {
   const [text, setText] = useState(title);
@@ -99,6 +104,75 @@ function ConfirmDelete({ onConfirm, onCancel }) {
   );
 }
 
+function MoveToProject({
+  projects,
+  projectId,
+  onMove,
+  onCancel,
+}) {
+  const listRef = useRef(null);
+
+  useEffect(() => {
+    listRef.current
+      .querySelector("[aria-pressed=true]")
+      .focus();
+  }, []);
+
+  return (
+    <div
+      ref={listRef}
+      role="group"
+      aria-label="Move to project"
+      className="my-1 flex flex-col gap-px rounded-lg border border-border bg-background p-1"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          onCancel();
+        }
+      }}
+    >
+      {[{ _id: null, name: "No project" }, ...projects].map(
+        (project) => {
+          const isCurrent = project._id === projectId;
+
+          return (
+            <button
+              key={project._id || "none"}
+              type="button"
+              aria-pressed={isCurrent}
+              onClick={() =>
+                isCurrent ? onCancel() : onMove(project._id)
+              }
+              className="flex h-8 shrink-0 items-center gap-2 rounded-md px-2 text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {project._id ? (
+                <ProjectIcon
+                  icon={project.icon}
+                  color={project.color}
+                  className="size-4 shrink-0"
+                />
+              ) : (
+                <XIcon className="size-4 shrink-0 text-muted-foreground" />
+              )}
+
+              <span
+                dir="auto"
+                className="min-w-0 flex-1 truncate text-left"
+              >
+                {project.name}
+              </span>
+
+              {isCurrent && (
+                <CheckIcon className="size-4 shrink-0" />
+              )}
+            </button>
+          );
+        }
+      )}
+    </div>
+  );
+}
+
 function describe(chat) {
   const count = chat.messagesCount || 0;
 
@@ -111,17 +185,23 @@ function describe(chat) {
 
 export default function ConversationItem({
   chat,
+  projects,
+  showProject,
   active,
   answering,
   onSelect,
   onUpdate,
   onDelete,
 }) {
-  // "rename", "delete" or null
+  // "rename", "move", "delete" or null
   const [mode, setMode] = useState(null);
   const [error, setError] = useState("");
 
   const title = chat.title || "New Chat";
+
+  const project = projects.find(
+    (item) => item._id === chat.projectId
+  );
 
   const run = async (action, message) => {
     setMode(null);
@@ -182,6 +262,14 @@ export default function ConversationItem({
               />
             )}
 
+            {showProject && project && (
+              <ProjectIcon
+                icon={project.icon}
+                color={project.color}
+                className="size-4 shrink-0"
+              />
+            )}
+
             {/* dir: a long Persian title loses its end, not its start. */}
             <span
               dir="auto"
@@ -223,6 +311,22 @@ export default function ConversationItem({
               <PencilIcon />
             </Button>
 
+            {projects.length > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                title="Move to project"
+                aria-label={`Move ${title} to a project`}
+                aria-expanded={mode === "move"}
+                onClick={() =>
+                  setMode(mode === "move" ? null : "move")
+                }
+              >
+                <FolderInputIcon />
+              </Button>
+            )}
+
             <Button
               type="button"
               variant="ghost"
@@ -236,6 +340,20 @@ export default function ConversationItem({
             </Button>
           </div>
         </div>
+      )}
+
+      {mode === "move" && (
+        <MoveToProject
+          projects={projects}
+          projectId={project?._id || null}
+          onCancel={() => setMode(null)}
+          onMove={(projectId) =>
+            run(
+              () => onUpdate(chat._id, { projectId }),
+              "The chat was not moved."
+            )
+          }
+        />
       )}
 
       {error && (

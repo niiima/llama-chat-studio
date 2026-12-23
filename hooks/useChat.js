@@ -22,6 +22,7 @@ export default function useChat({
   const {
     activeChatId,
     activeChat,
+    activeProject,
     messages,
     saveMessage,
     setIsLoading,
@@ -60,6 +61,7 @@ export default function useChat({
     const system = buildSystemPrompt({
       mode: AIstate.mode,
       act: AIstate.act,
+      projectInstructions: activeProject?.instructions,
       systemPrompt,
     });
 

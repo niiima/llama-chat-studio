@@ -79,7 +79,7 @@ kbd {
 /* On a narrow screen the sidebar covers the chat instead. */
 @media (min-width: 768px) {
   .app-main[data-aside="true"] {
-    left: 300px;
+    left: 348px;
   }
 }
 

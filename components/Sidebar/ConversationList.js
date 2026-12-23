@@ -8,7 +8,12 @@ import {
 
 import { flushSync } from "react-dom";
 
-import { PlusIcon, SearchIcon, XIcon } from "lucide-react";
+import {
+  PlusIcon,
+  SearchIcon,
+  Settings2Icon,
+  XIcon,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
@@ -16,9 +21,56 @@ import UIContext from "../../context/UIContext";
 import { groupChats } from "../../lib/chat/groupChats";
 
 import ConversationItem from "./ConversationItem";
+import ProjectIcon from "./ProjectIcon";
 
+function ProjectHeader({ project, onEdit }) {
+  return (
+    <div className="flex items-center gap-2 pl-1">
+      <ProjectIcon
+        icon={project.icon}
+        color={project.color}
+        className="size-4.5 shrink-0"
+      />
+
+      <div className="min-w-0 flex-1">
+        <h2
+          dir="auto"
+          title={project.name}
+          className="truncate text-left text-sm font-semibold"
+        >
+          {project.name}
+        </h2>
+
+        <button
+          type="button"
+          title={project.instructions || undefined}
+          onClick={onEdit}
+          className="block max-w-full truncate rounded-sm text-left text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {project.instructions || "Add instructions"}
+        </button>
+      </div>
+
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        title="Edit project"
+        aria-label={`Edit project ${project.name}`}
+        onClick={onEdit}
+      >
+        <Settings2Icon />
+      </Button>
+    </div>
+  );
+}
+
+// project: list only its chats. Without one, all chats are listed.
 export default function ConversationList({
-  chats,
+  chats: allChats,
+  projects,
+  project,
+  onEditProject,
   activeChatId,
   answeringChatId,
   loading,
@@ -31,6 +83,16 @@ export default function ConversationList({
   const searchRef = useRef(null);
 
   const { setAsideExpanded } = useContext(UIContext);
+
+  const chats = useMemo(
+    () =>
+      project
+        ? allChats.filter(
+            (chat) => chat.projectId === project._id
+          )
+        : allChats,
+    [allChats, project]
+  );
 
   const query = searchText.trim().toLowerCase();
 
@@ -72,6 +134,13 @@ export default function ConversationList({
   return (
     <>
       <div className="flex shrink-0 flex-col gap-2 px-3 pt-1 pb-2">
+        {project && (
+          <ProjectHeader
+            project={project}
+            onEdit={onEditProject}
+          />
+        )}
+
         <Button
           type="button"
           size="lg"
@@ -138,7 +207,9 @@ export default function ConversationList({
           >
             {query
               ? `No title contains “${searchText.trim()}”.`
-              : "Your chats will be listed here."}
+              : project
+                ? "No chats in this project yet. Start one with New chat, or move one here from All chats."
+                : "Your chats will be listed here."}
           </p>
         ) : (
           groups.map((group) => (
@@ -152,6 +223,8 @@ export default function ConversationList({
                   <ConversationItem
                     key={chat._id}
                     chat={chat}
+                    projects={projects}
+                    showProject={!project}
                     active={chat._id === activeChatId}
                     answering={chat._id === answeringChatId}
                     onSelect={onSelectChat}

@@ -111,6 +111,14 @@ const ChatSessionSchema = new mongoose.Schema({
     default: false,
   },
 
+  // null: not in a project.
+  projectId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Project",
+    default: null,
+    index: true,
+  },
+
   createdAt: {
     type: Date,
     default: Date.now,

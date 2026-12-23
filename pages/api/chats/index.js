@@ -1,5 +1,6 @@
 import { dbConnect } from "../../../config/db.js";
 import ChatSession from "../../../models/ChatSession.js";
+import { projectExists } from "../../../lib/projects/projectExists.js";
 
 export default async function handler(req, res) {
   try {
@@ -12,7 +13,7 @@ export default async function handler(req, res) {
     if (req.method === "GET") {
       const chats = await ChatSession.find({})
         .select(
-          "_id title pinned currentEngine createdAt updatedAt messages"
+          "_id title pinned projectId currentEngine createdAt updatedAt messages"
         )
         .sort({ updatedAt: -1 })
         .lean();
@@ -21,6 +22,7 @@ export default async function handler(req, res) {
         _id: chat._id.toString(),
         title: chat.title,
         pinned: Boolean(chat.pinned),
+        projectId: chat.projectId || null,
         currentEngine: chat.currentEngine,
         createdAt: chat.createdAt,
         updatedAt: chat.updatedAt,
@@ -38,7 +40,11 @@ export default async function handler(req, res) {
     // ==========================================
 
     if (req.method === "POST") {
-      const { currentEngine, settings } = req.body || {};
+      const {
+        currentEngine,
+        settings,
+        projectId = null,
+      } = req.body || {};
 
       if (!currentEngine) {
         return res.status(400).json({
@@ -47,8 +53,16 @@ export default async function handler(req, res) {
         });
       }
 
+      if (projectId && !(await projectExists(projectId))) {
+        return res.status(400).json({
+          success: false,
+          message: "Project not found",
+        });
+      }
+
       const chat = await ChatSession.create({
         title: "New Chat",
+        projectId,
         currentEngine,
         settings: settings || {},
         messages: [],
@@ -60,10 +74,12 @@ export default async function handler(req, res) {
           _id: chat._id.toString(),
           title: chat.title,
           pinned: chat.pinned,
+          projectId: chat.projectId,
           currentEngine: chat.currentEngine,
           createdAt: chat.createdAt,
           updatedAt: chat.updatedAt,
           messagesCount: 0,
+          settings: chat.settings,
         },
       });
     }
