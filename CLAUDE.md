@@ -31,7 +31,7 @@ Do not build in this folder while its dev server is running: both write to `.nex
 - `lib/backup/` makes and restores backups. It copies documents as they are, so new schema fields need no change there.
 - `lib/claude/` imports a claude.ai export. The browser reads the ZIP and converts the chats, and `importChats.js` saves them on the server. `source` on a chat or project prevents duplicates. The export format is not documented by Anthropic.
 - `lib/chat/searchPattern.js` makes the pattern for searching titles in the browser and messages in MongoDB. It treats Persian and Arabic letters alike.
-- `model/` holds the built-in model list. Models added in the app are in MongoDB (`models/LlamaModel.js`), and `engines` of `ChatContext` has both. A model can have its own server, see `lib/llama/serverOfModel.js`.
+- `model/` holds the built-in model list. Models added in the app are in MongoDB (`models/LlamaModel.js`), and `engines` of `ChatContext` has both. A model can have its own server, and the settings can replace `LLAMA_CPP_URL`, see `lib/llama/serverOfModel.js`.
 - `models/` holds the Mongoose schemas.
 
 ## Easy to get wrong

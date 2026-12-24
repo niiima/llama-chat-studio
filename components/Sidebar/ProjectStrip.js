@@ -5,6 +5,7 @@ import {
   ChevronsRightIcon,
   FolderPlusIcon,
   MessagesSquareIcon,
+  SettingsIcon,
   SlidersHorizontalIcon,
   SquarePenIcon,
 } from "lucide-react";
@@ -46,6 +47,7 @@ export default function ProjectStrip({
   onViewChange,
   onNewChat,
   onNewProject,
+  onSettings,
 }) {
   const { aside, setAside, settingsOpen, setSettingsOpen } =
     useContext(UIContext);
@@ -121,6 +123,10 @@ export default function ProjectStrip({
             <ArchiveIcon />
           </StripButton>
         )}
+
+        <StripButton label="Settings" onClick={onSettings}>
+          <SettingsIcon />
+        </StripButton>
 
         <StripButton
           label="AI settings"

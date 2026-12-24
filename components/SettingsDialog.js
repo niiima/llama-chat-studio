@@ -1,12 +1,16 @@
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 
 import { Dialog } from "radix-ui";
 
 import { Button } from "@/components/ui/button";
 
 import ChatContext from "../context/ChatContext";
-import { DEFAULT_CONTEXT, MAX_NAME_LENGTH } from "../lib/llama/server";
-import { logError } from "../lib/logError";
+import {
+  DEFAULT_CONTEXT,
+  isModelName,
+  MAX_NAME_LENGTH,
+  MODEL_NAME_PROBLEM,
+} from "../lib/llama/server";
 import { responseError } from "../lib/responseError";
 
 const INPUT =
@@ -15,13 +19,21 @@ const INPUT =
 const EMPTY = { key: "", name: "", maxTokens: "" };
 
 /*
- * Adds models from a server, or by hand, and removes added ones.
- * onAdded: gets the key of a new model. Mounted only while open.
+ * The default model server, and the models: adds them from a server or
+ * by hand, and removes added ones. onAdded: gets the key of a new
+ * model. Mounted only while open.
  */
-export default function ModelDialog({ onAdded, onClose }) {
+export default function SettingsDialog({ onAdded, onClose }) {
   const { engines, addModel, removeModel } = useContext(ChatContext);
 
-  // Empty: the server of .env.
+  // The default server: as typed, as saved, and the one of .env.
+  const [server, setServer] = useState({
+    value: "",
+    saved: "",
+    envUrl: "",
+  });
+
+  // Empty: the default server.
   const [address, setAddress] = useState("");
 
   // { url, models } of the server that was asked.
@@ -41,12 +53,42 @@ export default function ModelDialog({ onAdded, onClose }) {
     try {
       await action();
     } catch (problem) {
-      logError("ModelDialog:", problem);
+      // The person reads it here. console.error would cover the page
+      // in "next dev".
+      console.warn("SettingsDialog:", problem.message);
       setError(problem.message);
     }
 
     setBusy(false);
   };
+
+  const showSettings = async (response) => {
+    if (!response.ok) {
+      throw await responseError(response, "The setting was not saved");
+    }
+
+    const { llamaUrl, envUrl } = await response.json();
+
+    setServer({ value: llamaUrl, saved: llamaUrl, envUrl });
+  };
+
+  useEffect(() => {
+    run(async () => showSettings(await fetch("/api/settings")));
+  }, []);
+
+  const saveServer = () =>
+    run(async () => {
+      await showSettings(
+        await fetch("/api/settings", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ llamaUrl: server.value }),
+        })
+      );
+
+      // The list is of the old server.
+      setFound(null);
+    });
 
   const detect = () =>
     run(async () => {
@@ -69,7 +111,7 @@ export default function ModelDialog({ onAdded, onClose }) {
     run(async () => {
       const model = await addModel(fields);
 
-      onAdded(model.key);
+      onAdded?.(model.key);
       setByHand(null);
     });
 
@@ -90,8 +132,48 @@ export default function ModelDialog({ onAdded, onClose }) {
             className="chat-scroll fixed top-1/2 left-1/2 z-210 flex max-h-[calc(100dvh-2rem)] w-[min(440px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-xl border border-border bg-card p-4 text-xs outline-none"
           >
             <Dialog.Title className="text-sm font-bold">
-              Models
+              Settings
             </Dialog.Title>
+
+            <form
+              className="flex flex-col gap-1.5 border-b border-border pb-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                saveServer();
+              }}
+            >
+              <label className="font-medium" htmlFor="default-server">
+                Default model server
+              </label>
+
+              <div className="flex gap-2">
+                <input
+                  id="default-server"
+                  type="text"
+                  value={server.value}
+                  onChange={(event) =>
+                    setServer({ ...server, value: event.target.value })
+                  }
+                  placeholder={server.envUrl}
+                  className={INPUT}
+                />
+
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={busy || server.value === server.saved}
+                >
+                  Save
+                </Button>
+              </div>
+
+              <p className="m-0 text-muted-foreground">
+                The address or port of your llama.cpp server. The built-in
+                models use it. Empty uses the one from your .env file.
+              </p>
+            </form>
+
+            <h3 className="m-0 text-xs font-bold">Models</h3>
 
             <form
               className="flex flex-col gap-1.5"
@@ -101,7 +183,7 @@ export default function ModelDialog({ onAdded, onClose }) {
               }}
             >
               <label className="font-medium" htmlFor="server-address">
-                Server address or port
+                Find models on a server
               </label>
 
               <div className="flex gap-2">
@@ -113,14 +195,33 @@ export default function ModelDialog({ onAdded, onClose }) {
                     setAddress(event.target.value);
                     setFound(null);
                   }}
-                  placeholder="Empty: the default server"
+                  placeholder="Address or port, empty for the default"
                   className={INPUT}
                 />
 
-                <Button type="submit" size="sm" disabled={busy}>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={busy || isModelName(address)}
+                >
                   Find models
                 </Button>
               </div>
+              {isModelName(address) && (
+                <p role="status" className="m-0 text-destructive">
+                  {MODEL_NAME_PROBLEM}{" "}
+                  <button
+                    type="button"
+                    className="border-0 bg-transparent p-0 text-xs text-foreground underline"
+                    onClick={() => {
+                      setByHand({ ...EMPTY, key: address.trim() });
+                      setAddress("");
+                    }}
+                  >
+                    Use it as the model id
+                  </button>
+                </p>
+              )}
             </form>
 
             {found && (
@@ -147,7 +248,8 @@ export default function ModelDialog({ onAdded, onClose }) {
                       size="sm"
                       variant="secondary"
                       disabled={busy || isListed(model.key)}
-                      onClick={() => add({ ...model, address: found.url })}
+                      // Without an address it follows the default server.
+                      onClick={() => add({ ...model, address })}
                     >
                       {isListed(model.key) ? "In your list" : "Add"}
                     </Button>

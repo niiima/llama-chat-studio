@@ -2,7 +2,7 @@ import { dbConnect } from "../../../config/db.js";
 import LlamaModel from "../../../models/LlamaModel.js";
 import { engines } from "../../../model/model.js";
 import { sendError } from "../../../lib/db/sendError.js";
-import { readModel, serverUrl } from "../../../lib/llama/server.js";
+import { readModel } from "../../../lib/llama/server.js";
 
 export default async function handler(req, res) {
   try {
@@ -27,11 +27,6 @@ export default async function handler(req, res) {
           success: false,
           message: problem || "A model with this id is already in the list.",
         });
-      }
-
-      // The server of .env stays the default, also when .env changes.
-      if (fields.url === serverUrl(process.env.LLAMA_CPP_URL)) {
-        fields.url = "";
       }
 
       const model = await LlamaModel.create(fields);

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  isModelName,
   readModel,
   readServerModels,
   serverUrl,
@@ -15,6 +16,21 @@ test("a port or an address becomes a server URL", () => {
   assert.equal(serverUrl("file:///etc/passwd"), null);
   assert.equal(serverUrl("http://"), null);
   assert.equal(serverUrl(" "), null);
+});
+
+test("a model's name is not taken for an address", () => {
+  for (const name of [
+    "gemma-4-26B-A4B-it-qat-UD-Q4_K_XL",
+    "gemma-4-26b.gguf",
+    "D:\\models\\qwen.gguf",
+  ]) {
+    assert.ok(isModelName(name), name);
+    assert.equal(serverUrl(name), null);
+  }
+
+  for (const address of ["8080", "localhost", "my-server", "a_b:8080"]) {
+    assert.ok(!isModelName(address), address);
+  }
 });
 
 test("only models that answer in text are offered", () => {

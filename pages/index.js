@@ -17,6 +17,7 @@ import ProjectDialog from "../components/Sidebar/ProjectDialog.js";
 import ProjectStrip from "../components/Sidebar/ProjectStrip.js";
 
 import SettingsSidebar from "../components/Settings/SettingsSidebar.js";
+import SettingsDialog from "../components/SettingsDialog.js";
 
 import useChat from "../hooks/useChat";
 import usePane from "../hooks/usePane";
@@ -104,6 +105,9 @@ export default function MyPage() {
 
   // Open dialog: { project }, without a project for a new one.
   const [projectDialog, setProjectDialog] = useState(null);
+
+  const [isSettingsDialogOpen, setIsSettingsDialogOpen] =
+    useState(false);
 
   const selectedProject =
     projects.find(
@@ -270,6 +274,7 @@ export default function MyPage() {
             onViewChange={setView}
             onNewChat={handleNewChat}
             onNewProject={() => setProjectDialog({})}
+            onSettings={() => setIsSettingsDialogOpen(true)}
           />
         }
       >
@@ -299,6 +304,13 @@ export default function MyPage() {
         <ClaudeImport onReload={reloadAfterImport} />
         <BackupBar onReload={loadChats} />
       </Sidebar>
+
+      {isSettingsDialogOpen && (
+        <SettingsDialog
+          onAdded={focused.changeEngine}
+          onClose={() => setIsSettingsDialogOpen(false)}
+        />
+      )}
 
       {projectDialog && (
         <ProjectDialog

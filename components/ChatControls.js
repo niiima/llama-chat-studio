@@ -11,7 +11,7 @@ import {
 import ChatContext from "../context/ChatContext";
 import UIContext from "../context/UIContext";
 
-import ModelDialog from "./ModelDialog";
+import SettingsDialog from "./SettingsDialog";
 import Select from "./Settings/Select";
 import acts from "./Settings/acts";
 
@@ -182,7 +182,7 @@ export default function ChatControls({ pane, isFocused }) {
                   {engine.name || engine.key}
                 </option>
               ))}
-              <option value={ADD_MODEL}>Add or remove models…</option>
+              <option value={ADD_MODEL}>Model settings…</option>
             </Select>
 
             <FiChevronDown size={12} />
@@ -234,7 +234,7 @@ export default function ChatControls({ pane, isFocused }) {
       </Toolbar>
 
       {isAddingModel && (
-        <ModelDialog
+        <SettingsDialog
           onAdded={pane.changeEngine}
           onClose={() => setIsAddingModel(false)}
         />

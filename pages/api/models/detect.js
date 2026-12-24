@@ -1,4 +1,10 @@
-import { fetchModels, serverUrl } from "../../../lib/llama/server.js";
+import {
+  fetchModels,
+  isModelName,
+  MODEL_NAME_PROBLEM,
+  serverUrl,
+} from "../../../lib/llama/server.js";
+import { defaultServer } from "../../../lib/llama/serverOfModel.js";
 
 // { address } → { url, models }: what the server at that address has.
 export default async function handler(req, res) {
@@ -10,16 +16,20 @@ export default async function handler(req, res) {
     });
   }
 
-  const url = serverUrl(req.body?.address || process.env.LLAMA_CPP_URL);
-
-  if (!url) {
-    return res.status(400).json({
-      success: false,
-      message: "This is not a server address.",
-    });
-  }
+  const address = String(req.body?.address ?? "").trim();
 
   try {
+    const url = serverUrl(address || (await defaultServer()));
+
+    if (!url) {
+      return res.status(400).json({
+        success: false,
+        message: isModelName(address)
+          ? MODEL_NAME_PROBLEM
+          : "This is not a server address.",
+      });
+    }
+
     return res
       .status(200)
       .json({ success: true, url, models: await fetchModels(url) });
