@@ -13,6 +13,7 @@ import {
   Columns2Icon,
   CpuIcon,
   PanelLeftIcon,
+  UserIcon,
   XIcon,
 } from "lucide-react";
 
@@ -34,8 +35,8 @@ import {
 import ChatContext from "../context/ChatContext";
 import UIContext from "../context/UIContext";
 
-import ChatControls from "./ChatControls";
 import Logo from "./Logo";
+import acts from "./Settings/acts";
 import ProjectIcon from "./Sidebar/ProjectIcon";
 import ChatMessage from "./chat/ChatMessage";
 import Composer from "./chat/Composer";
@@ -55,13 +56,17 @@ function ChatHeader({
   title,
   project,
   engine,
+  act,
   onUnarchive,
   isMarkdownEnabled,
   onToggleMarkdown,
   onNewChatBeside,
   onClose,
 }) {
-  const { aside, setAside } = useContext(UIContext);
+  const { aside, setAside, setSettingsOpen } = useContext(UIContext);
+
+  // Nothing for the default one.
+  const actName = act && acts.find(({ value }) => value === act)?.label;
 
   const label = isMarkdownEnabled
     ? "Show plain text"
@@ -111,6 +116,18 @@ function ChatHeader({
                 <CpuIcon className="size-3 shrink-0" />
                 <span className="truncate">{engine}</span>
               </>
+            )}
+
+            {actName && (
+              <button
+                type="button"
+                className="ml-2 flex shrink-0 cursor-pointer items-center gap-1 rounded-sm border-0 bg-transparent p-0 text-xs text-[var(--app-accent-soft)] outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                title="Change it in AI settings"
+                onClick={() => setSettingsOpen(true)}
+              >
+                <UserIcon className="size-3" />
+                {actName}
+              </button>
             )}
           </div>
         </div>
@@ -312,8 +329,8 @@ function Conversation({
         {isEmpty && (
           <div className="absolute inset-0">
             <EmptyState title="What do you want to ask?">
-              Choose a model below, then write your
-              message.
+              Choose a model in the message box, then write
+              your message.
             </EmptyState>
           </div>
         )}
@@ -425,6 +442,7 @@ export default function ChatComponent({
           title={chat?.title || "New Chat"}
           project={pane.project}
           engine={chat?.currentEngine}
+          act={pane.AIstate.act}
           onUnarchive={chat?.archived ? onUnarchive : undefined}
           isMarkdownEnabled={isMarkdownFormatEnabled}
           onToggleMarkdown={() =>
@@ -446,8 +464,7 @@ export default function ChatComponent({
             </p>
           ) : !chatId ? (
             <EmptyState title="No chat open">
-              Press New chat in the sidebar, then choose a
-              model below.
+              Press New chat in the sidebar to start one.
             </EmptyState>
           ) : (
             <Conversation
@@ -460,9 +477,6 @@ export default function ChatComponent({
           )}
         </div>
       </div>
-
-      {/* AI generation controls */}
-      <ChatControls pane={pane} isFocused={isFocused} />
     </div>
   );
 }

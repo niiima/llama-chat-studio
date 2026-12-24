@@ -73,7 +73,7 @@ Add the GPU and cache options that suit your hardware. `--reasoning-format deeps
 
 ### 4. Add your model
 
-In the app, press the **Settings** button at the bottom of the sidebar's icons, or choose **Model settings…** in the **Model** list. There you can set your default server, if it is not the one in `.env`. To add a model, enter the address or port of its server, or leave it empty for the default one, press **Find models** and add yours. For a server that does not list its models, add one by hand with its id. These models are saved in the database.
+In the app, press the **Settings** button at the bottom of the sidebar's icons, or choose **Model settings…** in the model menu of the message box. There you can set your default server, if it is not the one in `.env`. To add a model, enter the address or port of its server, or leave it empty for the default one, press **Find models** and add yours. For a server that does not list its models, add one by hand with its id. These models are saved in the database.
 
 You can also list a model in [`model/model.js`](model/model.js), which lets you set all its defaults:
 
@@ -98,7 +98,7 @@ You can also list a model in [`model/model.js`](model/model.js), which lets you 
 npm run dev
 ```
 
-Open <http://localhost:3000>, press **New chat**, and choose your model below the chat.
+Open <http://localhost:3000>, press **New chat**, and choose your model in the message box.
 
 For a production build, run `npm run build` and then `npm start`.
 

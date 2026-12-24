@@ -12,8 +12,11 @@ import { readFile } from "../../lib/files/readFile";
 import { canSeeImages } from "../../lib/llama/vision";
 import ChatContext from "../../context/ChatContext";
 
+import SettingsDialog from "../SettingsDialog";
+
 import FileList from "./FileList";
 import MessageBox from "./MessageBox";
+import ModelPicker from "./ModelPicker";
 
 const EMPTY = { text: "", files: [] };
 
@@ -31,8 +34,8 @@ function fileProblem(files, pane, vision, engines) {
     return {
       text: `${pane.engine.name} can't see images. ${
         others.length
-          ? `Choose ${others.join(" or ")} below to send them.`
-          : "Choose another model below to send them."
+          ? `Choose ${others.join(" or ")} as the model to send them.`
+          : "Choose another model to send them."
       }`,
       isBlocking: true,
     };
@@ -84,6 +87,8 @@ export default function Composer({
     // Nothing waits any more for files that were being read.
     return { text, files: files.filter((file) => !file.isReading) };
   });
+
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   // Why files were not added.
   const [errors, setErrors] = useState([]);
@@ -253,15 +258,18 @@ export default function Composer({
             <PaperclipIcon />
           </InputGroupButton>
 
-          <span className="min-w-0 truncate text-xs font-normal">
-            Shift+Enter for a new line
-          </span>
+          <ModelPicker
+            engines={engines}
+            value={pane.engine.key}
+            onPick={pane.changeEngine}
+            onSettings={() => setIsSettingsOpen(true)}
+          />
 
           {isAnswering ? (
             <InputGroupButton
               variant="secondary"
               size="icon-sm"
-              className="ml-auto rounded-full"
+              className="ml-auto shrink-0 rounded-full"
               title="Stop"
               aria-label="Stop"
               onClick={onStop}
@@ -272,7 +280,7 @@ export default function Composer({
             <InputGroupButton
               variant="default"
               size="icon-sm"
-              className="ml-auto rounded-full"
+              className="ml-auto shrink-0 rounded-full"
               title="Send"
               aria-label="Send"
               disabled={!canSend}
@@ -282,6 +290,14 @@ export default function Composer({
             </InputGroupButton>
           )}
         </MessageBox>
+
+        {/* Outside the box, which moves focus to the text on a click. */}
+        {isSettingsOpen && (
+          <SettingsDialog
+            onAdded={pane.changeEngine}
+            onClose={() => setIsSettingsOpen(false)}
+          />
+        )}
 
         <div role="status" className="text-xs">
           {errors.map((error, index) => (
