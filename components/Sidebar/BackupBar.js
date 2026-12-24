@@ -135,9 +135,9 @@ export default function BackupBar({ onReload }) {
     });
 
   return (
-    <div className="flex shrink-0 flex-col gap-2 border-t border-border p-2">
+    <div className="contents">
       {file ? (
-        <div className="flex flex-col gap-2 px-1 pt-1 text-sm">
+        <div className="col-span-full flex flex-col gap-2 px-1 pt-1 text-sm">
           <p className="wrap-anywhere">
             Restore from <bdi>{file.name}</bdi>?
           </p>
@@ -164,29 +164,34 @@ export default function BackupBar({ onReload }) {
           </div>
         </div>
       ) : (
-        <div className="flex gap-1">
+        <div className="contents">
           <Button
             type="button"
             variant="ghost"
-            className="min-w-0 flex-1 justify-start text-muted-foreground"
-            title="Download all chats and projects as one file"
+            className="h-auto min-w-0 flex-col gap-1 px-1 py-1.5 text-[0.6875rem] leading-4 text-muted-foreground"
+            title="Back up all chats and projects as one file"
+            aria-label="Back up chats"
             disabled={Boolean(busy)}
             onClick={backUp}
           >
             <DatabaseBackupIcon />
-            {busy === "backup" ? "Backing up…" : "Back up chats"}
+            <span className="max-w-full truncate">
+              {busy === "backup" ? "Saving…" : "Back up"}
+            </span>
           </Button>
 
           <Button
             type="button"
             variant="ghost"
-            className="text-muted-foreground"
-            title="Add missing chats from a backup file"
+            className="h-auto min-w-0 flex-col gap-1 px-1 py-1.5 text-[0.6875rem] leading-4 text-muted-foreground"
+            title="Restore missing chats from a backup file"
             disabled={Boolean(busy)}
             onClick={() => fileRef.current.click()}
           >
             <UploadIcon />
-            {busy === "restore" ? "Restoring…" : "Restore"}
+            <span className="max-w-full truncate">
+              {busy === "restore" ? "Restoring…" : "Restore"}
+            </span>
           </Button>
         </div>
       )}
@@ -209,7 +214,7 @@ export default function BackupBar({ onReload }) {
       <p
         role="status"
         data-error={result?.isError}
-        className="px-1 pb-1 text-xs text-muted-foreground empty:hidden data-[error=true]:text-destructive"
+        className="col-span-full px-1 pb-1 text-xs text-muted-foreground empty:hidden data-[error=true]:text-destructive"
       >
         {result?.text}
       </p>

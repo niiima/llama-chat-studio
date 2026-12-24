@@ -7,6 +7,7 @@ import {
   ArchiveRestoreIcon,
   CheckIcon,
   Columns2Icon,
+  EllipsisIcon,
   FolderInputIcon,
   PencilIcon,
   PinIcon,
@@ -74,7 +75,7 @@ function ConfirmDelete({ onConfirm, onCancel }) {
 
   return (
     <div
-      className="flex h-9 items-center gap-1 rounded-lg bg-destructive/10 pr-1 pl-2.5"
+      className="flex min-h-9 flex-wrap items-center justify-end gap-1 rounded-lg bg-destructive/10 py-0.5 pr-1 pl-2.5"
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.preventDefault();
@@ -82,7 +83,7 @@ function ConfirmDelete({ onConfirm, onCancel }) {
         }
       }}
     >
-      <span className="min-w-0 flex-1 truncate text-sm">
+      <span className="min-w-0 flex-1 basis-28 truncate text-sm">
         Delete this chat?
       </span>
 
@@ -240,6 +241,9 @@ export default function ConversationItem({
   const [mode, setMode] = useState(null);
   const [error, setError] = useState("");
 
+  // In a narrow sidebar the actions have a row of their own.
+  const [isMore, setIsMore] = useState(false);
+
   const title = chat.title || "New Chat";
 
   const snippetId = useId();
@@ -270,7 +274,10 @@ export default function ConversationItem({
   const archiveLabel = chat.archived ? "Unarchive" : "Archive";
 
   return (
-    <li>
+    <li
+      className="@container/item"
+      onMouseLeave={() => setIsMore(false)}
+    >
       {mode === "rename" ? (
         <RenameBox
           title={title}
@@ -340,8 +347,25 @@ export default function ConversationItem({
 
           </button>
 
+          {/* Too little room for all of them next to the title. */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            title="More actions"
+            aria-label={`More actions for ${title}`}
+            aria-expanded={isMore}
+            onClick={() => setIsMore(!isMore)}
+            className="w-0 overflow-hidden group-focus-within/item:mr-1 group-focus-within/item:w-6 group-hover/item:mr-1 group-hover/item:w-6 pointer-coarse:mr-1 pointer-coarse:w-6 @min-[15rem]/item:hidden"
+          >
+            <EllipsisIcon />
+          </Button>
+
           {/* Always there on a touch screen, which has no hover. */}
-          <div className="flex w-0 shrink-0 items-center overflow-hidden group-focus-within/item:w-auto group-focus-within/item:overflow-visible group-focus-within/item:pr-1 group-hover/item:w-auto group-hover/item:overflow-visible group-hover/item:pr-1 pointer-coarse:w-auto pointer-coarse:pr-1">
+          <div
+            data-more={isMore}
+            className="flex w-0 shrink-0 items-center overflow-hidden group-focus-within/item:w-auto group-focus-within/item:overflow-visible group-focus-within/item:pr-1 group-hover/item:w-auto group-hover/item:overflow-visible group-hover/item:pr-1 pointer-coarse:w-auto pointer-coarse:pr-1 @max-[15rem]/item:data-[more=false]:hidden @max-[15rem]/item:data-[more=true]:w-full! @max-[15rem]/item:data-[more=true]:justify-end @max-[15rem]/item:data-[more=true]:overflow-visible @max-[15rem]/item:data-[more=true]:pb-1"
+          >
             {!open && (
               <Button
                 type="button"

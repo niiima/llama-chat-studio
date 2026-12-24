@@ -195,14 +195,10 @@ export default function ConversationList({
                 setSearchText("");
               }
             }}
-            placeholder={
-              isArchive
-                ? "Search archive (Ctrl+K)"
-                : "Search chats (Ctrl+K)"
-            }
+            placeholder="Search (Ctrl+K)"
             aria-label="Search titles and messages"
             maxLength={200}
-            className="h-9 w-full rounded-lg border border-border bg-background px-8.5 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring"
+            className="h-9 w-full rounded-lg border border-border bg-background pr-2 pl-8.5 not-placeholder-shown:pr-8.5 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring"
           />
 
           {searchText && (

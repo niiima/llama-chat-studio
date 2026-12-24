@@ -126,9 +126,9 @@ export default function ClaudeImport({ onReload }) {
   };
 
   return (
-    <div className="flex shrink-0 flex-col gap-2 border-t border-border p-2">
+    <div className="contents">
       {found ? (
-        <div className="flex flex-col gap-2 px-1 pt-1 text-sm">
+        <div className="col-span-full flex flex-col gap-2 px-1 pt-1 text-sm">
           <p>
             Import {count(found.chats.length, "Claude chat")}
             {found.projects.length > 0 &&
@@ -161,13 +161,14 @@ export default function ClaudeImport({ onReload }) {
         <Button
           type="button"
           variant="ghost"
-          className="justify-start text-muted-foreground"
-          title="Add chats from a Claude data export (ZIP or JSON)"
+          className="h-auto min-w-0 flex-col gap-1 px-1 py-1.5 text-[0.6875rem] leading-4 text-muted-foreground"
+          title="Import Claude chats from a data export (ZIP or JSON)"
+          aria-label="Import Claude chats"
           disabled={Boolean(progress)}
           onClick={() => fileRef.current.click()}
         >
           <ImportIcon />
-          Import Claude chats
+          Import
         </Button>
       )}
 
@@ -191,7 +192,7 @@ export default function ClaudeImport({ onReload }) {
       <p
         role="status"
         data-error={result?.isError}
-        className="px-1 pb-1 text-xs wrap-anywhere text-muted-foreground empty:hidden data-[error=true]:text-destructive"
+        className="col-span-full px-1 pb-1 text-xs wrap-anywhere text-muted-foreground empty:hidden data-[error=true]:text-destructive"
       >
         {progress || result?.text}
       </p>

@@ -10,9 +10,8 @@ import ChatContext, { otherPane } from "../context/ChatContext.js";
 import UIContext from "../context/UIContext.js";
 
 import Sidebar from "../components/Sidebar/Sidebar.js";
-import BackupBar from "../components/Sidebar/BackupBar.js";
-import ClaudeImport from "../components/Sidebar/ClaudeImport.js";
 import ConversationList from "../components/Sidebar/ConversationList.js";
+import DataDock from "../components/Sidebar/DataDock.js";
 import ProjectDialog from "../components/Sidebar/ProjectDialog.js";
 import ProjectStrip from "../components/Sidebar/ProjectStrip.js";
 
@@ -318,8 +317,10 @@ export default function MyPage() {
           onDeleteChat={handleDeleteChat}
         />
 
-        <ClaudeImport onReload={reloadAfterImport} />
-        <BackupBar onReload={loadChats} />
+        <DataDock
+          onImport={reloadAfterImport}
+          onRestore={loadChats}
+        />
       </Sidebar>
 
       {isSettingsDialogOpen && (

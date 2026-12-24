@@ -93,9 +93,9 @@ export default function Sidebar({ strip, children }) {
           </div>
 
           {/* Keeps its width, so nothing wraps while it closes. */}
-          <div inert={isSlim} className="app-aside-panel">
+          <div inert={isSlim} className="app-aside-panel @container">
             <div className="flex h-14 shrink-0 items-center gap-2 pr-2 pl-4">
-              <span className="min-w-0 flex-1 truncate text-[0.95rem] font-bold">
+              <span className="min-w-0 flex-1 truncate text-[0.95rem] font-bold @max-[13rem]:text-[0.8rem]">
                 LlamaChat Studio
               </span>
 

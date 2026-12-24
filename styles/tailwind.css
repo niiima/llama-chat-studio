@@ -110,6 +110,7 @@
     border-radius: 0.75rem;
     background: var(--background);
     box-shadow: inset 0 0 0 1px var(--border);
+    container-type: inline-size;
   }
 
   /*
@@ -211,6 +212,24 @@
     font-size: 0.7rem;
     line-height: 1.25rem;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* In a narrow sidebar the count moves to the corner. */
+  @container (max-width: 15rem) {
+    .view-switch button {
+      gap: 0.3rem;
+      font-size: 0.8125rem;
+    }
+
+    .view-switch-count {
+      position: absolute;
+      top: -0.4rem;
+      right: -0.1rem;
+      min-width: 1rem;
+      background: var(--muted);
+      color: var(--foreground);
+      line-height: 1rem;
+    }
   }
 
   /* The list comes from the side of its half of the switch. */
