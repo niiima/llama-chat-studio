@@ -35,6 +35,10 @@ function describeRestore({ added, kept }) {
     parts.push(`${count(added.projects, "project")} added`);
   }
 
+  if (added.models) {
+    parts.push(`${count(added.models, "model")} added`);
+  }
+
   if (kept.chats) {
     parts.push(`${count(kept.chats, "chat")} already here`);
   }

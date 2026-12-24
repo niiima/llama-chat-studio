@@ -1,9 +1,6 @@
 import { useContext, useEffect, useState } from "react";
 
-import {
-  AISettings,
-  experimentalEngines as engines,
-} from "../model/model";
+import { AISettings } from "../model/model";
 
 import ChatContext from "../context/ChatContext";
 import { logError } from "../lib/logError";
@@ -16,15 +13,20 @@ export default function usePane(paneId) {
   const {
     panes,
     projects,
+    engines,
     updateChatSettings,
     updateCurrentEngine,
   } = useContext(ChatContext);
 
   const { chatId, chat, messages, isLoading } = panes[paneId];
 
-  const [engine, setEngine] = useState(
-    engines.find((item) => item.id === 0) || engines[0]
-  );
+  const [engineKey, setEngineKey] = useState(null);
+
+  // Also for a model that was removed meanwhile.
+  const engine =
+    engines.find((item) => item.key === engineKey) ||
+    engines.find((item) => item.id === 0) ||
+    engines[0];
 
   const [AIstate, setAIState] = useState(AISettings);
 
@@ -48,11 +50,9 @@ export default function usePane(paneId) {
       act: settings.act ?? previous.act,
     }));
 
-    const stored = engines.find(
-      (item) => item.key === chat.currentEngine
-    );
-
-    if (stored) setEngine(stored);
+    if (engines.some((item) => item.key === chat.currentEngine)) {
+      setEngineKey(chat.currentEngine);
+    }
   }, [chat?._id]);
 
   // ==========================================
@@ -67,15 +67,11 @@ export default function usePane(paneId) {
     }
   };
 
-  const changeEngine = async (engineKey) => {
-    const next = engines.find((item) => item.key === engineKey);
-
-    if (!next) return;
-
-    setEngine(next);
+  const changeEngine = async (key) => {
+    setEngineKey(key);
 
     try {
-      await updateCurrentEngine(chatId, next.key);
+      await updateCurrentEngine(chatId, key);
     } catch (error) {
       logError("Failed to update current engine:", error);
     }

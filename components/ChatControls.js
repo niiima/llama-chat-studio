@@ -1,4 +1,4 @@
-import { useContext, useRef } from "react";
+import { useContext, useRef, useState } from "react";
 import styled from "styled-components";
 
 import {
@@ -8,10 +8,10 @@ import {
   FiUser,
 } from "react-icons/fi";
 
-import { experimentalEngines as engines } from "../model/model";
-
+import ChatContext from "../context/ChatContext";
 import UIContext from "../context/UIContext";
 
+import ModelDialog from "./ModelDialog";
 import Select from "./Settings/Select";
 import acts from "./Settings/acts";
 
@@ -139,7 +139,13 @@ const Spacer = styled.div`
   min-width: 5px;
 `;
 
+// The last entry of the model list, which is not a model.
+const ADD_MODEL = "add-model";
+
 export default function ChatControls({ pane, isFocused }) {
+  const { engines } = useContext(ChatContext);
+  const [isAddingModel, setIsAddingModel] = useState(false);
+
   const { settingsOpen, setSettingsOpen } =
     useContext(UIContext);
 
@@ -166,7 +172,9 @@ export default function ChatControls({ pane, isFocused }) {
               aria-label="Model"
               value={pane.engine?.key || ""}
               onChange={(event) =>
-                pane.changeEngine(event.target.value)
+                event.target.value === ADD_MODEL
+                  ? setIsAddingModel(true)
+                  : pane.changeEngine(event.target.value)
               }
             >
               {engines.map((engine) => (
@@ -174,6 +182,7 @@ export default function ChatControls({ pane, isFocused }) {
                   {engine.name || engine.key}
                 </option>
               ))}
+              <option value={ADD_MODEL}>Add or remove models…</option>
             </Select>
 
             <FiChevronDown size={12} />
@@ -223,6 +232,13 @@ export default function ChatControls({ pane, isFocused }) {
           <FiSliders size={16} />
         </IconButton>
       </Toolbar>
+
+      {isAddingModel && (
+        <ModelDialog
+          onAdded={pane.changeEngine}
+          onClose={() => setIsAddingModel(false)}
+        />
+      )}
     </Wrapper>
   );
 }

@@ -12,7 +12,7 @@ export default function useVision(hasImages, modelKey) {
 
     let isCurrent = true;
 
-    fetch("/api/vision")
+    fetch(`/api/vision?model=${encodeURIComponent(modelKey)}`)
       .then((response) => response.json())
       .then((data) => {
         if (isCurrent) setVision(data.vision || {});

@@ -20,6 +20,7 @@ const data = {
     },
   ],
   oldMessages: [{ _id: 3, anything: true }],
+  models: [{ _id: 4, name: "Mine", key: "m", url: "" }],
 };
 
 test("what is backed up can be read again, unknown fields included", () => {

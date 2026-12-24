@@ -7,8 +7,10 @@ import {
   useState,
 } from "react";
 
+import { toEngine } from "../lib/llama/server";
 import { logError } from "../lib/logError";
 import { responseError } from "../lib/responseError";
+import { engines as listedEngines } from "../model/model";
 
 const ChatContext = createContext(null);
 
@@ -89,6 +91,14 @@ export function ChatProvider({ children }) {
   const [chats, setChats] = useState([]);
   const [projects, setProjects] = useState([]);
 
+  // The models added in the app, next to those in model/model.js.
+  const [models, setModels] = useState([]);
+
+  const engines = useMemo(
+    () => [...listedEngines, ...models.map(toEngine)],
+    [models]
+  );
+
   const [panes, setPanes] = useState(INITIAL_PANES);
 
   // Always the newest panes, for work that finishes later.
@@ -137,9 +147,10 @@ export function ChatProvider({ children }) {
        * Together, so that no chat can be used before the
        * instructions of its project are here.
        */
-      const [response, projectsResponse] = await Promise.all([
+      const [response, projectsResponse, modelsResponse] = await Promise.all([
         fetch("/api/chats"),
         fetch("/api/projects"),
+        fetch("/api/models"),
       ]).catch((cause) => {
         throw Object.assign(
           new Error("The app is not answering.", { cause }),
@@ -147,7 +158,7 @@ export function ChatProvider({ children }) {
         );
       });
 
-      const failed = [response, projectsResponse].find(
+      const failed = [response, projectsResponse, modelsResponse].find(
         ({ ok }) => !ok
       );
 
@@ -158,6 +169,7 @@ export function ChatProvider({ children }) {
       const data = await response.json();
       const projectsData = await projectsResponse.json();
 
+      setModels((await modelsResponse.json()).models || []);
       setProjects(projectsData.projects || []);
       setChats(data.chats || []);
       setIsLoadingChats(false);
@@ -739,6 +751,45 @@ export function ChatProvider({ children }) {
   );
 
   // ==========================================
+  // MODELS
+  // ==========================================
+
+  // fields: { name, key, address, maxTokens }. Returns the model.
+  const addModel = useCallback(async (fields) => {
+    const response = await fetch("/api/models", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(fields),
+    });
+
+    if (!response.ok) {
+      throw await failure(response, "The model was not saved");
+    }
+
+    const { model } = await response.json();
+
+    setModels((previous) => [...previous, model]);
+
+    return model;
+  }, [failure]);
+
+  const removeModel = useCallback(async (modelId) => {
+    const response = await fetch(`/api/models/${modelId}`, {
+      method: "DELETE",
+    });
+
+    if (!response.ok) {
+      throw await failure(response, "The model was not removed");
+    }
+
+    setModels((previous) =>
+      previous.filter((item) => item._id !== modelId)
+    );
+  }, [failure]);
+
+  // ==========================================
   // PROJECTS
   // ==========================================
 
@@ -876,6 +927,9 @@ export function ChatProvider({ children }) {
     () => ({
       chats,
       projects,
+      engines,
+      addModel,
+      removeModel,
       isLoadingChats,
       connectionProblem,
       loadChats,
@@ -904,6 +958,9 @@ export function ChatProvider({ children }) {
     [
       chats,
       projects,
+      engines,
+      addModel,
+      removeModel,
       isLoadingChats,
       connectionProblem,
       loadChats,

@@ -5,7 +5,7 @@ import { createParser } from "eventsource-parser";
  * Stop, the request to llama.cpp is aborted too, so that the model
  * does not keep generating an answer that nobody reads.
  */
-export async function OpenAIChatStream(payload, signal) {
+export async function OpenAIChatStream(payload, signal, serverUrl) {
   const upstream = new AbortController();
   const abortUpstream = () => upstream.abort();
 
@@ -21,7 +21,7 @@ export async function OpenAIChatStream(payload, signal) {
   };
 
   const res = await fetch(
-    `${process.env.LLAMA_CPP_URL}/v1/chat/completions`,
+    `${serverUrl}/v1/chat/completions`,
     {
       method: "POST",
       headers: {

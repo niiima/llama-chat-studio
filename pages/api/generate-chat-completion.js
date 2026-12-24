@@ -1,68 +1,58 @@
 import { OpenAIChatStream } from "./OpenAIChatStream";
 import { buildMessages } from "../../lib/chat/buildMessages";
+import { serverOfModel } from "../../lib/llama/serverOfModel";
 import { canSeeImages, loadVision } from "../../lib/llama/vision";
 
 const hasImages = (message) =>
   Boolean(message?.files?.some((file) => file.kind === "image"));
 
+// Messages can carry images.
 export const config = {
-  runtime: "edge",
+  api: {
+    bodyParser: { sizeLimit: "100mb" },
+    responseLimit: false,
+  },
 };
 
-const handler = async (req) => {
+export default async function handler(req, res) {
   if (req.method !== "POST") {
-    return new Response(
-      JSON.stringify({
-        success: false,
-        error: "Method not allowed",
-      }),
-      {
-        status: 405,
-        headers: {
-          "Content-Type": "application/json",
-        },
-      }
-    );
+    return res.status(405).json({
+      success: false,
+      error: "Method not allowed",
+    });
   }
 
-  try {
-    const body = await req.json();
+  // Stop in the browser closes the connection.
+  const stopped = new AbortController();
 
-    if (!body) {
-      return new Response(
-        JSON.stringify({
-          success: false,
-          error: "No body provided",
-        }),
-        {
-          status: 400,
-          headers: {
-            "Content-Type": "application/json",
-          },
-        }
-      );
+  res.on("close", () => {
+    if (!res.writableFinished) stopped.abort();
+  });
+
+  try {
+    const body = req.body;
+
+    if (!body?.messages) {
+      return res.status(400).json({
+        success: false,
+        error: "No body provided",
+      });
     }
 
     const { messages, max_context, ...rest } = body;
 
+    const serverUrl = await serverOfModel(body.model);
+
     const seesImages = messages.some(hasImages)
-      ? canSeeImages(await loadVision(), body.model) !== false
+      ? canSeeImages(await loadVision(serverUrl), body.model) !== false
       : true;
 
     // Older images are only mentioned to a model that cannot see them.
     if (!seesImages && hasImages(messages.at(-1))) {
-      return new Response(
-        JSON.stringify({
-          success: false,
-          error: `${body.model} can't see images. Choose another model, then try again.`,
-        }),
-        {
-          status: 400,
-          headers: {
-            "Content-Type": "application/json",
-          },
-        }
-      );
+      return res.status(400).json({
+        success: false,
+        error: `${body.model} can't see images. Choose another model, then try again.`,
+      });
     }
 
     const payload = {
@@ -82,44 +72,35 @@ const handler = async (req) => {
 
     const stream = await OpenAIChatStream(
       payload,
-      req.signal
+      stopped.signal,
+      serverUrl
     );
 
-    return new Response(stream, {
-      status: 200,
-      headers: {
-        "Content-Type": "application/x-ndjson; charset=utf-8",
-        "Cache-Control": "no-cache, no-transform",
-        Connection: "keep-alive",
-      },
+    res.writeHead(200, {
+      "Content-Type": "application/x-ndjson; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
     });
-  } catch (error) {
-    // Stopped by the user before the answer started.
-    if (req.signal?.aborted) {
-      return new Response(null, { status: 499 });
+
+    for await (const chunk of stream) {
+      res.write(chunk);
     }
 
-    console.error(
-      "generate-chat-completion:",
-      error
-    );
+    return res.end();
+  } catch (error) {
+    // Stopped by the user before the answer started.
+    if (stopped.signal.aborted) return res.destroy();
 
-    return new Response(
-      JSON.stringify({
-        success: false,
-        error:
-          error instanceof Error
-            ? error.message
-            : "Failed to generate completion",
-      }),
-      {
-        status: 500,
-        headers: {
-          "Content-Type": "application/json",
-        },
-      }
-    );
+    console.error("generate-chat-completion:", error);
+
+    // The answer had started: the browser must see it break off.
+    if (res.headersSent) return res.destroy();
+
+    return res.status(500).json({
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to generate completion",
+    });
   }
-};
-
-export default handler;
+}

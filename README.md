@@ -58,7 +58,7 @@ Copy `.env.example` to `.env` and change the values if yours differ.
 
 | Variable | Required | Meaning |
 | --- | --- | --- |
-| `LLAMA_CPP_URL` | Yes | Address of the llama.cpp server, without `/v1` |
+| `LLAMA_CPP_URL` | Yes | Address of the default llama.cpp server, without `/v1` |
 | `MONGODB_URI` | No | Defaults to `mongodb://127.0.0.1:27017/chatAppDB` |
 
 ### 3. Start llama.cpp
@@ -73,7 +73,9 @@ Add the GPU and cache options that suit your hardware. `--reasoning-format deeps
 
 ### 4. Add your model
 
-The models in the menu are listed in [`model/model.js`](model/model.js). Add an entry for yours:
+In the app, open the **Model** list below the chat and choose **Add or remove models…**. Enter the address or port of your server, such as `localhost:8080`, press **Find models** and add yours. For a server that does not list its models, add one by hand with its id. These models are saved in the database.
+
+You can also list a model in [`model/model.js`](model/model.js), which lets you set all its defaults:
 
 ```js
 {
@@ -158,7 +160,7 @@ A message can have up to 10 files. They are saved inside the chat, so backups in
 
 ## Backup and restore
 
-**Back up chats**, below the chat list, downloads every chat and project as one JSON file named `llamachat-backup-<date>.json`. Archived chats are included. Keep a copy on another drive. The file is not encrypted, so store it like the chats themselves, and never add it to git.
+**Back up chats**, below the chat list, downloads every chat, project and added model as one JSON file named `llamachat-backup-<date>.json`. Archived chats are included. Keep a copy on another drive. The file is not encrypted, so store it like the chats themselves, and never add it to git.
 
 **Restore** reads such a file and adds the chats and projects that are missing. That includes ones you deleted after the backup. It never changes or removes what you have now, which means:
 

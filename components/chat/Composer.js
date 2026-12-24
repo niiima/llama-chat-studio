@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 
 import { ArrowUpIcon, PaperclipIcon, SquareIcon } from "lucide-react";
 
@@ -10,7 +10,7 @@ import { contextOf, roomForMessages } from "../../lib/chat/contextSize";
 import { MAX_FILES } from "../../lib/files/fileRules";
 import { readFile } from "../../lib/files/readFile";
 import { canSeeImages } from "../../lib/llama/vision";
-import { experimentalEngines as engines } from "../../model/model";
+import ChatContext from "../../context/ChatContext";
 
 import FileList from "./FileList";
 import MessageBox from "./MessageBox";
@@ -20,7 +20,7 @@ const EMPTY = { text: "", files: [] };
 const isEmpty = ({ text, files }) => !text && !files.length;
 
 // What is wrong with sending these files to this model, if anything.
-function fileProblem(files, pane, vision) {
+function fileProblem(files, pane, vision, engines) {
   const hasImages = files.some((file) => file.kind === "image");
 
   if (hasImages && canSeeImages(vision, pane.engine.key) === false) {
@@ -76,6 +76,7 @@ export default function Composer({
   onStop,
 }) {
   const { chatId } = pane;
+  const { engines } = useContext(ChatContext);
 
   const [draft, setDraftState] = useState(() => {
     const { text, files } = drafts[chatId] || EMPTY;
@@ -99,7 +100,7 @@ export default function Composer({
     pane.engine.key
   );
 
-  const problem = fileProblem(files, pane, vision);
+  const problem = fileProblem(files, pane, vision, engines);
 
   const canSend =
     Boolean(text.trim() || files.length) &&
