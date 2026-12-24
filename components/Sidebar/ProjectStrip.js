@@ -12,6 +12,8 @@ import {
 
 import UIContext from "../../context/UIContext";
 
+import { PROJECT_COLORS } from "../../lib/projects/projectOptions";
+
 import ProjectIcon from "./ProjectIcon";
 
 function StripButton({
@@ -58,6 +60,13 @@ export default function ProjectStrip({
   const open = (projectId, nextView) => {
     onSelect(projectId);
 
+    // The chats without a project are below the projects.
+    if (!projectId) {
+      document
+        .getElementById("loose-chats")
+        ?.scrollIntoView({ block: "nearest" });
+    }
+
     if (isSlim) {
       onViewChange(nextView);
       setAside("full");
@@ -72,7 +81,7 @@ export default function ProjectStrip({
         <StripButton
           label="New chat"
           className="text-[var(--app-accent)] hover:text-[var(--app-accent-soft)]"
-          onClick={onNewChat}
+          onClick={() => onNewChat()}
         >
           <SquarePenIcon />
         </StripButton>
@@ -87,7 +96,7 @@ export default function ProjectStrip({
         className="chat-scroll flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto py-2"
       >
         <StripButton
-          label="All chats"
+          label="Chats without a project"
           selected={!selectedProjectId && !isArchive}
           onClick={() => open(null, "chats")}
         >
@@ -102,6 +111,14 @@ export default function ProjectStrip({
               project._id === selectedProjectId && !isArchive
             }
             onClick={() => open(project._id, "chats")}
+            style={
+              project._id === selectedProjectId && !isArchive
+                ? {
+                    background: `color-mix(in srgb, ${PROJECT_COLORS[project.color]} 22%, transparent)`,
+                    boxShadow: `inset 0 0 0 1px ${PROJECT_COLORS[project.color]}`,
+                  }
+                : undefined
+            }
           >
             <ProjectIcon
               icon={project.icon}

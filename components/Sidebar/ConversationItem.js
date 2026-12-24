@@ -228,7 +228,6 @@ export default function ConversationItem({
   chat,
   hit,
   projects,
-  showProject,
   active,
   open,
   answering,
@@ -297,7 +296,7 @@ export default function ConversationItem({
         <div
           data-active={active}
           data-open={open}
-          className="group/item relative flex min-h-9 flex-wrap items-center rounded-lg hover:bg-muted/60 data-[open=true]:bg-muted/50 data-[active=true]:bg-muted"
+          className="group/item relative flex min-h-9 flex-wrap items-center rounded-lg hover:bg-muted/60 data-[open=true]:bg-muted/50 data-[active=true]:bg-muted data-[active=true]:shadow-[inset_3px_0_0_var(--app-accent)]"
         >
           <button
             type="button"
@@ -316,11 +315,12 @@ export default function ConversationItem({
               />
             )}
 
-            {showProject && project && (
-              <ProjectIcon
-                icon={project.icon}
-                color={project.color}
-                className="size-4 shrink-0"
+            {/* The loose ones have a "Pinned" heading instead. */}
+            {chat.pinned && !chat.archived && project && (
+              <PinIcon
+                role="img"
+                aria-label="Pinned"
+                className="size-3 shrink-0 text-muted-foreground"
               />
             )}
 

@@ -23,7 +23,7 @@ A self-hosted chat app for local language models. It runs on **Next.js** and **R
 
 **Organizing**
 
-- Projects group chats and have an icon, a color and shared instructions.
+- Projects group chats and have an icon, a color and shared instructions. In the sidebar each project opens to show its chats, above the chats without a project.
 - Pin, rename, archive, delete, or move a chat to a project.
 - Chats are grouped by date. `Ctrl+K` (`Cmd+K` on a Mac) searches their titles and every message, and opens a chat at the message it found.
 - Import your chats from Claude. See [Import from Claude](#import-from-claude).

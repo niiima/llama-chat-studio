@@ -9,8 +9,9 @@ import {
 import { flushSync } from "react-dom";
 
 import {
+  FolderPlusIcon,
   SearchIcon,
-  Settings2Icon,
+  SquarePenIcon,
   XIcon,
 } from "lucide-react";
 
@@ -19,74 +20,53 @@ import { Button } from "@/components/ui/button";
 import UIContext from "../../context/UIContext";
 import useMessageSearch from "../../hooks/useMessageSearch";
 import { searchPattern } from "../../lib/chat/searchPattern";
-import { groupChats } from "../../lib/chat/groupChats";
+import { projectTree } from "../../lib/chat/projectTree";
 
 import ConversationItem from "./ConversationItem";
-import ProjectIcon from "./ProjectIcon";
+import ProjectNode from "./ProjectNode";
 import ViewSwitch from "./ViewSwitch";
 
-function ProjectHeader({ project, onEdit }) {
+function emptyText(view) {
+  return view === "archive"
+    ? "Nothing archived yet. Archive a chat to keep it here, out of your main list."
+    : "Your chats will be listed here.";
+}
+
+function SectionHeader({ id, title, label, Icon, onClick }) {
   return (
-    <div className="flex items-center gap-2 pl-1">
-      <ProjectIcon
-        icon={project.icon}
-        color={project.color}
-        className="size-4.5 shrink-0"
-      />
-
-      <div className="min-w-0 flex-1">
-        <h2
-          dir="auto"
-          title={project.name}
-          className="truncate text-left text-sm font-semibold"
-        >
-          {project.name}
-        </h2>
-
-        <button
-          type="button"
-          title={project.instructions || undefined}
-          onClick={onEdit}
-          className="block max-w-full truncate rounded-sm text-left text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {project.instructions || "Add instructions"}
-        </button>
-      </div>
+    <div id={id} className="flex h-8 items-center pt-2 pr-1 pl-2.5">
+      <h2 className="min-w-0 flex-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+        {title}
+      </h2>
 
       <Button
         type="button"
         variant="ghost"
-        size="icon-sm"
-        title="Edit project"
-        aria-label={`Edit project ${project.name}`}
-        onClick={onEdit}
+        size="icon-xs"
+        title={label}
+        aria-label={label}
+        onClick={onClick}
       >
-        <Settings2Icon />
+        <Icon />
       </Button>
     </div>
   );
 }
 
-function emptyText(view, project) {
-  if (view === "archive") {
-    return project
-      ? "No archived chats in this project."
-      : "Nothing archived yet. Archive a chat to keep it here, out of your main list.";
-  }
-
-  return project
-    ? "No chats in this project yet. Start one with New chat, or move one here from All chats."
-    : "Your chats will be listed here.";
-}
-
 /*
- * project: list only its chats. Without one, all chats are listed.
+ * The projects, each with its chats, then the chats without one.
+ *
+ * tree: which project is selected and which are open, see
+ * useProjectTree.
  * view: "chats" or "archive".
  */
 export default function ConversationList({
   chats: allChats,
   projects,
-  project,
+  tree,
+  onSelectProject,
+  onNewChat,
+  onNewProject,
   onEditProject,
   view,
   onViewChange,
@@ -106,25 +86,20 @@ export default function ConversationList({
 
   const isArchive = view === "archive";
 
-  const { chats, others, archivedCount } = useMemo(() => {
-    const inProject = project
-      ? allChats.filter(
-          (chat) => chat.projectId === project._id
-        )
-      : allChats;
-
-    return {
-      chats: inProject.filter(
+  const { chats, others, archivedCount } = useMemo(
+    () => ({
+      chats: allChats.filter(
         (chat) => Boolean(chat.archived) === isArchive
       ),
       // In the other view.
-      others: inProject.filter(
+      others: allChats.filter(
         (chat) => Boolean(chat.archived) !== isArchive
       ),
-      archivedCount: inProject.filter((chat) => chat.archived)
+      archivedCount: allChats.filter((chat) => chat.archived)
         .length,
-    };
-  }, [allChats, project, isArchive]);
+    }),
+    [allChats, isArchive]
+  );
 
   const query = searchText.trim();
 
@@ -140,16 +115,36 @@ export default function ConversationList({
 
   const otherCount = query ? others.filter(isFound).length : 0;
 
-  const groups = useMemo(() => {
+  const { branches, groups } = useMemo(() => {
     const found = query ? chats.filter(isFound) : chats;
 
     // A pin counts again once the chat is out of the archive.
-    return groupChats(
+    return projectTree(
       isArchive
         ? found.map((chat) => ({ ...chat, pinned: false }))
-        : found
+        : found,
+      projects,
+      { isFiltered: isArchive || Boolean(query) }
     );
-  }, [chats, query, isFound, isArchive]);
+  }, [chats, projects, query, isFound, isArchive]);
+
+  const isEmpty = branches.length === 0 && groups.length === 0;
+
+  const renderChat = (chat) => (
+    <ConversationItem
+      key={chat._id}
+      chat={chat}
+      hit={hits.get(chat._id)}
+      projects={projects}
+      active={chat._id === activeChatId}
+      open={openChatIds.includes(chat._id)}
+      answering={answeringChatIds.includes(chat._id)}
+      onSelect={onSelectChat}
+      onOpenBeside={onOpenBeside}
+      onUpdate={onUpdateChat}
+      onDelete={onDeleteChat}
+    />
+  );
 
   useEffect(() => {
     const handleKeyDown = (event) => {
@@ -177,13 +172,6 @@ export default function ConversationList({
   return (
     <>
       <div className="flex shrink-0 flex-col gap-2 px-3 pt-0.5 pb-2">
-        {project && (
-          <ProjectHeader
-            project={project}
-            onEdit={onEditProject}
-          />
-        )}
-
         <ViewSwitch
           view={view}
           archivedCount={archivedCount}
@@ -247,13 +235,13 @@ export default function ConversationList({
           <p className="px-3 py-6 text-sm text-muted-foreground">
             Loading chats…
           </p>
-        ) : groups.length === 0 ? (
+        ) : isEmpty && (query || isArchive) ? (
           <p
             dir="auto"
             className="px-3 py-6 text-sm wrap-anywhere text-muted-foreground"
           >
             {!query
-              ? emptyText(view, project)
+              ? emptyText(view)
               : status === "searching"
                 ? "Searching the messages…"
                 : status === "failed"
@@ -261,32 +249,92 @@ export default function ConversationList({
                   : `Nothing found for “${query}”.`}
           </p>
         ) : (
-          groups.map((group) => (
-            <section key={group.name} className="pt-3">
-              <h2 className="px-2.5 pb-1 text-xs font-medium text-muted-foreground">
-                {group.name}
-              </h2>
+          <>
+            {branches.length > 0 && (
+              <section>
+                <SectionHeader
+                  title="Projects"
+                  label="New project"
+                  Icon={FolderPlusIcon}
+                  onClick={onNewProject}
+                />
 
-              <ul className="flex list-none flex-col gap-px">
-                {group.chats.map((chat) => (
-                  <ConversationItem
-                    key={chat._id}
-                    chat={chat}
-                    hit={hits.get(chat._id)}
-                    projects={projects}
-                    showProject={!project}
-                    active={chat._id === activeChatId}
-                    open={openChatIds.includes(chat._id)}
-                    answering={answeringChatIds.includes(chat._id)}
-                    onSelect={onSelectChat}
-                    onOpenBeside={onOpenBeside}
-                    onUpdate={onUpdateChat}
-                    onDelete={onDeleteChat}
-                  />
-                ))}
-              </ul>
+                <ul className="flex list-none flex-col gap-px">
+                  {branches.map(({ project, chats: members }) => {
+                    // A search shows what it found.
+                    const expanded =
+                      Boolean(query) ||
+                      tree.expandedIds.has(project._id);
+                    const selected = tree.selectedId === project._id;
+
+                    return (
+                      <ProjectNode
+                        key={project._id}
+                        project={project}
+                        count={members.length}
+                        selected={selected}
+                        expanded={expanded}
+                        holdsActive={members.some(
+                          (chat) => chat._id === activeChatId
+                        )}
+                        holdsAnswering={members.some((chat) =>
+                          answeringChatIds.includes(chat._id)
+                        )}
+                        emptyText="No chats in this project yet."
+                        onToggle={() =>
+                          tree.setExpanded(project._id, !expanded)
+                        }
+                        onSelect={() => {
+                          // A second click closes it.
+                          if (selected && expanded) {
+                            tree.setExpanded(project._id, false);
+                          } else {
+                            onSelectProject(project._id);
+                          }
+                        }}
+                        onNewChat={() => onNewChat(project._id)}
+                        onEdit={() => onEditProject(project)}
+                      >
+                        {members.map(renderChat)}
+                      </ProjectNode>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
+
+            <section>
+              <SectionHeader
+                id="loose-chats"
+                title="Chats"
+                label="New chat without a project"
+                Icon={SquarePenIcon}
+                onClick={() => onNewChat(null)}
+              />
+
+              {groups.length === 0 && (
+                <p className="px-2.5 py-1.5 text-xs text-muted-foreground">
+                  {query || isArchive
+                    ? "None without a project."
+                    : branches.length > 0
+                      ? "Chats without a project are listed here."
+                      : emptyText(view)}
+                </p>
+              )}
+
+              {groups.map((group) => (
+                <section key={group.name} className="pt-1.5">
+                  <h3 className="px-2.5 pb-1 text-xs font-medium text-muted-foreground">
+                    {group.name}
+                  </h3>
+
+                  <ul className="flex list-none flex-col gap-px">
+                    {group.chats.map(renderChat)}
+                  </ul>
+                </section>
+              ))}
             </section>
-          ))
+          </>
         )}
 
         {status === "failed" && (

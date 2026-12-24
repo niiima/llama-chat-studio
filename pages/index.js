@@ -1,4 +1,4 @@
-import { useContext, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 
 import Head from "next/head";
 
@@ -21,6 +21,7 @@ import SettingsDialog from "../components/SettingsDialog.js";
 
 import useChat from "../hooks/useChat";
 import usePane from "../hooks/usePane";
+import useProjectTree from "../hooks/useProjectTree";
 import { logError } from "../lib/logError";
 
 // The settings a new chat takes over from the chat in use.
@@ -93,9 +94,9 @@ export default function MyPage() {
   // Unfinished messages by chat id.
   const draftsRef = useRef({});
 
-  // The project listed in the sidebar. null: all chats.
-  const [selectedProjectId, setSelectedProjectId] =
-    useState(null);
+  // The projects in the sidebar.
+  const tree = useProjectTree();
+  const { reveal } = tree;
 
   // The list in the sidebar: "chats" or "archive".
   const [view, setView] = useState("chats");
@@ -111,8 +112,19 @@ export default function MyPage() {
 
   const selectedProject =
     projects.find(
-      (project) => project._id === selectedProjectId
+      (project) => project._id === tree.selectedId
     ) || null;
+
+  // The sidebar follows the chat in use to its project.
+  const activeChat = chats.find(
+    (chat) => chat._id === focused.chatId
+  );
+  const activeChatId = activeChat?._id;
+  const activeProjectId = activeChat?.projectId || null;
+
+  useEffect(() => {
+    if (activeChatId) reveal(activeProjectId);
+  }, [activeChatId, activeProjectId, reveal]);
 
   // ==========================================
   // CHATS
@@ -122,6 +134,9 @@ export default function MyPage() {
   const handleSelectChat = (chatId, messageId) => {
     closeDrawer();
     setTarget(messageId ? { chatId, messageId } : null);
+
+    // Also when it was open already.
+    reveal(chats.find((chat) => chat._id === chatId)?.projectId || null);
 
     openChat(chatId).catch((error) => {
       logError("handleSelectChat:", error);
@@ -141,11 +156,12 @@ export default function MyPage() {
     !chat.archived &&
     !(chat._id in streams);
 
-  const handleNewChat = async () => {
+  const handleNewChat = async (
+    projectId = selectedProject?._id || null
+  ) => {
     closeDrawer();
     setView("chats");
-
-    const projectId = selectedProject?._id || null;
+    reveal(projectId);
 
     const current = chats.find(
       (chat) => chat._id === focused.chatId
@@ -224,7 +240,7 @@ export default function MyPage() {
       fields
     );
 
-    setSelectedProjectId(project._id);
+    reveal(project._id);
   };
 
   // ==========================================
@@ -270,7 +286,7 @@ export default function MyPage() {
             projects={projects}
             selectedProjectId={selectedProject?._id}
             view={view}
-            onSelect={setSelectedProjectId}
+            onSelect={reveal}
             onViewChange={setView}
             onNewChat={handleNewChat}
             onNewProject={() => setProjectDialog({})}
@@ -279,13 +295,14 @@ export default function MyPage() {
         }
       >
         <ConversationList
-          // Each project starts with an empty search.
-          key={selectedProject?._id || "all"}
           chats={chats}
           projects={projects}
-          project={selectedProject}
-          onEditProject={() =>
-            setProjectDialog({ project: selectedProject })
+          tree={{ ...tree, selectedId: selectedProject?._id }}
+          onSelectProject={reveal}
+          onNewChat={handleNewChat}
+          onNewProject={() => setProjectDialog({})}
+          onEditProject={(project) =>
+            setProjectDialog({ project })
           }
           view={view}
           onViewChange={setView}
