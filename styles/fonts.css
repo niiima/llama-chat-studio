@@ -68,6 +68,29 @@
     U+0870-08FF;
 }
 
+/* The left sidebar shows them smaller still, and never bold: see
+   .app-aside in GlobalStyles.js. */
+@font-face {
+  font-family: "IRANSans Sidebar";
+  src: url("/fonts/IRANSans-web.woff") format("woff");
+  size-adjust: 80%;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+200C-200D, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: "Vazirmatn Sidebar";
+  src: url("/fonts/vazirmatn-arabic.woff2") format("woff2");
+  size-adjust: 86%;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+200C-200D, U+FB50-FDFF, U+FE70-FEFC,
+    U+0870-08FF;
+}
+
 @font-face {
   font-family: "JetBrains Mono";
   src: url("/fonts/jetbrains-mono-latin.woff2") format("woff2");

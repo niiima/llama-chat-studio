@@ -72,6 +72,14 @@ body{
   font-family: var(--app-font);
 }
 
+/* Persian and Arabic are smaller here, and not bold. Without
+   font-synthesis the browser would thicken them itself. */
+.app-aside {
+  --app-font: 'Atkinson Hyperlegible Next', 'IRANSans Sidebar',
+    'Vazirmatn Sidebar', 'Segoe UI', Tahoma, sans-serif;
+  font-synthesis: none;
+}
+
 code,
 code *,
 pre,
