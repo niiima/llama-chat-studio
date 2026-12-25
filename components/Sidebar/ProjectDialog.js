@@ -14,14 +14,20 @@ import {
 } from "../../lib/projects/projectOptions";
 import { logError } from "../../lib/logError";
 
+import DeleteProject from "./DeleteProject";
 import ProjectIcon from "./ProjectIcon";
 
 /*
  * Creates a project, or edits the one it is given. It is mounted
  * only while it is open, so it always starts with saved values.
+ *
+ * chats: those of the project. answeringCount: how many of them are
+ * being answered.
  */
 export default function ProjectDialog({
   project,
+  chats = [],
+  answeringCount = 0,
   onSave,
   onDelete,
   onClose,
@@ -54,7 +60,7 @@ export default function ProjectDialog({
   };
 
   return (
-    <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
+    <Dialog.Root open onOpenChange={(open) => !open && !busy && onClose()}>
       <Dialog.Portal>
         <div className="chat-ui dark">
           <Dialog.Overlay className="fixed inset-0 z-200 bg-black/60" />
@@ -65,154 +71,144 @@ export default function ProjectDialog({
             onInteractOutside={(event) => event.preventDefault()}
             className="chat-scroll fixed top-1/2 left-1/2 z-210 max-h-[calc(100dvh-2rem)] w-[min(520px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-border bg-card p-5 outline-none"
           >
-            <form
-              className="flex flex-col gap-4"
-              onSubmit={(event) => {
-                event.preventDefault();
+            {confirming ? (
+              <DeleteProject
+                project={project}
+                chats={chats}
+                answeringCount={answeringCount}
+                busy={busy}
+                error={error}
+                onDelete={(confirmed) => run(() => onDelete(confirmed))}
+                onCancel={() => {
+                  setError("");
+                  setConfirming(false);
+                }}
+              />
+            ) : (
+              <form
+                className="flex flex-col gap-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
 
-                run(() =>
-                  onSave({ name, icon, color, instructions })
-                );
-              }}
-            >
-              <Dialog.Title className="flex items-center gap-2.5 text-base font-bold">
-                <ProjectIcon
-                  icon={icon}
-                  color={color}
-                  className="size-6"
-                />
-                {project ? "Edit project" : "New project"}
-              </Dialog.Title>
+                  run(() =>
+                    onSave({ name, icon, color, instructions })
+                  );
+                }}
+              >
+                <Dialog.Title className="flex items-center gap-2.5 text-base font-bold">
+                  <ProjectIcon
+                    icon={icon}
+                    color={color}
+                    className="size-6"
+                  />
+                  {project ? "Edit project" : "New project"}
+                </Dialog.Title>
 
-              <label className="flex flex-col gap-1.5 text-sm font-medium">
-                Name
-                <input
-                  type="text"
-                  dir="auto"
-                  required
-                  maxLength={MAX_NAME_LENGTH}
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  className="h-9 rounded-lg border border-input bg-background px-2.5 text-sm font-normal outline-none focus-visible:border-ring"
-                />
-              </label>
+                <label className="flex flex-col gap-1.5 text-sm font-medium">
+                  Name
+                  <input
+                    type="text"
+                    dir="auto"
+                    required
+                    maxLength={MAX_NAME_LENGTH}
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    className="h-9 rounded-lg border border-input bg-background px-2.5 text-sm font-normal outline-none focus-visible:border-ring"
+                  />
+                </label>
 
-              <fieldset className="min-w-0">
-                <legend className="pb-1.5 text-sm font-medium">
-                  Icon
-                </legend>
+                <fieldset className="min-w-0">
+                  <legend className="pb-1.5 text-sm font-medium">
+                    Icon
+                  </legend>
 
-                <div className="grid grid-cols-8 gap-1">
-                  {Object.entries(PROJECT_ICONS).map(
-                    ([key, ownColor]) => (
-                      <button
-                        key={key}
-                        type="button"
-                        title={key}
-                        aria-label={`Icon: ${key}`}
-                        aria-pressed={key === icon}
-                        onClick={() => {
-                          setIcon(key);
-                          setColor(ownColor);
-                        }}
-                        className="flex h-10 items-center justify-center rounded-lg outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-[var(--app-hover)]"
-                      >
-                        <ProjectIcon
-                          icon={key}
-                          color={key === icon ? color : ownColor}
-                          className="size-5"
+                  <div className="grid grid-cols-8 gap-1">
+                    {Object.entries(PROJECT_ICONS).map(
+                      ([key, ownColor]) => (
+                        <button
+                          key={key}
+                          type="button"
+                          title={key}
+                          aria-label={`Icon: ${key}`}
+                          aria-pressed={key === icon}
+                          onClick={() => {
+                            setIcon(key);
+                            setColor(ownColor);
+                          }}
+                          className="flex h-10 items-center justify-center rounded-lg outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-[var(--app-hover)]"
+                        >
+                          <ProjectIcon
+                            icon={key}
+                            color={key === icon ? color : ownColor}
+                            className="size-5"
+                          />
+                        </button>
+                      )
+                    )}
+                  </div>
+                </fieldset>
+
+                <fieldset className="min-w-0">
+                  <legend className="pb-1.5 text-sm font-medium">
+                    Color
+                  </legend>
+
+                  <div className="flex flex-wrap gap-2.5 p-1">
+                    {Object.entries(PROJECT_COLORS).map(
+                      ([key, value]) => (
+                        <button
+                          key={key}
+                          type="button"
+                          title={key}
+                          aria-label={`Color: ${key}`}
+                          aria-pressed={key === color}
+                          onClick={() => setColor(key)}
+                          style={{ background: value }}
+                          className="size-6 rounded-full ring-offset-2 ring-offset-card outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:ring-2 aria-pressed:ring-foreground"
                         />
-                      </button>
-                    )
-                  )}
-                </div>
-              </fieldset>
+                      )
+                    )}
+                  </div>
+                </fieldset>
 
-              <fieldset className="min-w-0">
-                <legend className="pb-1.5 text-sm font-medium">
-                  Color
-                </legend>
+                <label className="flex flex-col gap-1.5 text-sm font-medium">
+                  Instructions
+                  <span className="text-xs font-normal text-muted-foreground">
+                    The model follows these in every chat of this
+                    project. A chat&apos;s own system prompt is
+                    added after them.
+                  </span>
+                  <Textarea
+                    dir="auto"
+                    value={instructions}
+                    maxLength={MAX_INSTRUCTIONS_LENGTH}
+                    onChange={(event) =>
+                      setInstructions(event.target.value)
+                    }
+                    placeholder="For example: Answer in Persian and keep code comments in English."
+                    className="max-h-72 min-h-32 font-normal"
+                  />
+                  <span className="text-right text-xs font-normal text-muted-foreground">
+                    {instructions.length} / {MAX_INSTRUCTIONS_LENGTH}
+                  </span>
+                </label>
 
-                <div className="flex flex-wrap gap-2.5 p-1">
-                  {Object.entries(PROJECT_COLORS).map(
-                    ([key, value]) => (
-                      <button
-                        key={key}
-                        type="button"
-                        title={key}
-                        aria-label={`Color: ${key}`}
-                        aria-pressed={key === color}
-                        onClick={() => setColor(key)}
-                        style={{ background: value }}
-                        className="size-6 rounded-full ring-offset-2 ring-offset-card outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:ring-2 aria-pressed:ring-foreground"
-                      />
-                    )
-                  )}
-                </div>
-              </fieldset>
-
-              <label className="flex flex-col gap-1.5 text-sm font-medium">
-                Instructions
-                <span className="text-xs font-normal text-muted-foreground">
-                  The model follows these in every chat of this
-                  project. A chat&apos;s own system prompt is
-                  added after them.
-                </span>
-                <Textarea
-                  dir="auto"
-                  value={instructions}
-                  maxLength={MAX_INSTRUCTIONS_LENGTH}
-                  onChange={(event) =>
-                    setInstructions(event.target.value)
-                  }
-                  placeholder="For example: Answer in Persian and keep code comments in English."
-                  className="max-h-72 min-h-32 font-normal"
-                />
-                <span className="text-right text-xs font-normal text-muted-foreground">
-                  {instructions.length} / {MAX_INSTRUCTIONS_LENGTH}
-                </span>
-              </label>
-
-              {error && (
-                <p role="alert" className="text-sm text-destructive">
-                  {error}
-                </p>
-              )}
-
-              {confirming ? (
-                <div className="flex flex-wrap items-center justify-end gap-2">
-                  <p className="min-w-40 flex-1 text-sm">
-                    Delete this project? Its chats are kept, its
-                    instructions are not.
+                {error && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {error}
                   </p>
+                )}
 
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    autoFocus
-                    disabled={busy}
-                    onClick={() => setConfirming(false)}
-                  >
-                    Keep it
-                  </Button>
-
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    disabled={busy}
-                    onClick={() => run(onDelete)}
-                  >
-                    Delete project
-                  </Button>
-                </div>
-              ) : (
                 <div className="flex items-center gap-2">
                   {project && (
                     <Button
                       type="button"
                       variant="destructive"
                       disabled={busy}
-                      onClick={() => setConfirming(true)}
+                      onClick={() => {
+                        setError("");
+                        setConfirming(true);
+                      }}
                     >
                       Delete
                     </Button>
@@ -236,8 +232,8 @@ export default function ProjectDialog({
                     {project ? "Save" : "Create project"}
                   </Button>
                 </div>
-              )}
-            </form>
+              </form>
+            )}
           </Dialog.Content>
         </div>
       </Dialog.Portal>

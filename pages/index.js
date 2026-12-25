@@ -1,10 +1,11 @@
-import { useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 
 import Head from "next/head";
 
 import ChatPanes from "../components/ChatPanes";
 import ChatComponent from "../components/ChatComponent";
 import ConnectionProblem from "../components/ConnectionProblem";
+import Notification from "../components/Notification";
 
 import ChatContext, { otherPane } from "../context/ChatContext.js";
 import UIContext from "../context/UIContext.js";
@@ -22,6 +23,7 @@ import useChat from "../hooks/useChat";
 import usePane from "../hooks/usePane";
 import useProjectTree from "../hooks/useProjectTree";
 import { logError } from "../lib/logError";
+import { countChats } from "../lib/projects/projectDeletion";
 
 // The settings a new chat takes over from the chat in use.
 function copySettings({ engine, AIstate, systemPrompt }, isSameProject) {
@@ -106,6 +108,10 @@ export default function MyPage() {
 
   // Open dialog: { project }, without a project for a new one.
   const [projectDialog, setProjectDialog] = useState(null);
+
+  // The project deleted last: { name, count }, until it is dismissed.
+  const [deletedProject, setDeletedProject] = useState(null);
+  const dismissDeleted = useCallback(() => setDeletedProject(null), []);
 
   const [isSettingsDialogOpen, setIsSettingsDialogOpen] =
     useState(false);
@@ -243,6 +249,26 @@ export default function MyPage() {
     reveal(project._id);
   };
 
+  // The newest version of it, also when it changed while it is open.
+  const dialogProject =
+    projects.find(
+      (project) => project._id === projectDialog?.project?._id
+    ) || projectDialog?.project;
+
+  const dialogChats = dialogProject
+    ? chats.filter((chat) => chat.projectId === dialogProject._id)
+    : [];
+
+  const handleDeleteProject = async (confirmed) => {
+    const { _id, name } = dialogProject;
+
+    setDeletedProject(null);
+
+    const count = await deleteProject(_id, confirmed);
+
+    setDeletedProject({ name, count });
+  };
+
   // ==========================================
   // RENDER
   // ==========================================
@@ -278,6 +304,16 @@ export default function MyPage() {
           problem={connectionProblem}
           onRetry={loadChats}
         />
+      )}
+
+      {deletedProject && (
+        <Notification onClose={dismissDeleted}>
+          Deleted the project{" "}
+          <bdi className="font-semibold">{deletedProject.name}</bdi>
+          {deletedProject.count > 0
+            ? ` and its ${countChats(deletedProject.count)}.`
+            : ". It had no chats."}
+        </Notification>
       )}
 
       <Sidebar
@@ -333,11 +369,13 @@ export default function MyPage() {
 
       {projectDialog && (
         <ProjectDialog
-          project={projectDialog.project}
-          onSave={handleSaveProject}
-          onDelete={() =>
-            deleteProject(projectDialog.project._id)
+          project={dialogProject}
+          chats={dialogChats}
+          answeringCount={
+            dialogChats.filter((chat) => chat._id in streams).length
           }
+          onSave={handleSaveProject}
+          onDelete={handleDeleteProject}
           onClose={() => setProjectDialog(null)}
         />
       )}

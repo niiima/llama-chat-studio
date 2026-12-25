@@ -1,9 +1,9 @@
 import mongoose from "mongoose";
 
 import { dbConnect } from "../../../config/db.js";
-import ChatSession from "../../../models/ChatSession.js";
 import Project from "../../../models/Project.js";
 
+import { deleteProject } from "../../../lib/projects/deleteProject.js";
 import { readProject } from "../../../lib/projects/readProject.js";
 import { sendError } from "../../../lib/db/sendError.js";
 
@@ -50,19 +50,24 @@ export default async function handler(req, res) {
       });
     }
 
-    // Deletes the project only. Its chats stay, without a project.
+    // Deletes the project and its chats. Body: { name, chatCount }
     if (req.method === "DELETE") {
-      await ChatSession.updateMany(
-        { projectId },
-        { $set: { projectId: null } }
+      const { chatIds, status, problem } = await deleteProject(
+        projectId,
+        req.body
       );
 
-      const deleted = await Project.findByIdAndDelete(projectId);
-
-      if (!deleted) return notFound();
+      if (problem) {
+        return res.status(status).json({
+          success: false,
+          code: "deletion_refused",
+          message: problem,
+        });
+      }
 
       return res.status(200).json({
         success: true,
+        chatIds,
       });
     }
 

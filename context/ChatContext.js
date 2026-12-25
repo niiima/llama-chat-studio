@@ -174,6 +174,8 @@ export function ChatProvider({ children }) {
       setChats(data.chats || []);
       setIsLoadingChats(false);
       setConnectionProblem(null);
+
+      return data.chats || [];
     } catch (error) {
       setConnectionProblem(error);
       throw error;
@@ -814,25 +816,71 @@ export function ChatProvider({ children }) {
     return project;
   }, [failure]);
 
-  // The chats in it are kept, without a project.
-  const deleteProject = useCallback(async (projectId) => {
-    await requestProject(failure, `/${projectId}`, "DELETE");
+  // Takes chats that are gone off the screen. An empty screen opens
+  // another chat by itself, see below.
+  const closeDeletedChats = useCallback((isDeleted) => {
+    for (const paneId of [...panesRef.current.order]) {
+      const { chatId } = panesRef.current[paneId];
 
-    const release = (chat) =>
-      chat?.projectId === projectId
-        ? { ...chat, projectId: null }
-        : chat;
+      if (!chatId || !isDeleted(chatId)) continue;
 
-    setProjects((previous) =>
-      previous.filter((item) => item._id !== projectId)
-    );
-    setChats((previous) => previous.map(release));
-    updatePanes((previous) => ({
-      ...previous,
-      a: { ...previous.a, chat: release(previous.a.chat) },
-      b: { ...previous.b, chat: release(previous.b.chat) },
-    }));
-  }, [failure, updatePanes]);
+      if (panesRef.current.order.length > 1) closePane(paneId);
+      else fillPane(paneId, {});
+    }
+  }, [closePane, fillPane]);
+
+  /*
+   * Deletes the project and its chats, for good. confirmed is what the
+   * person agreed to, see lib/projects/projectDeletion.js. Returns how
+   * many chats were deleted.
+   */
+  const deleteProject = useCallback(async (projectId, confirmed) => {
+    try {
+      const response = await fetch(`/api/projects/${projectId}`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(confirmed),
+      }).catch((cause) => {
+        throw Object.assign(
+          new Error(
+            "The app is not answering, so the project may not be deleted. Check the list once it works again.",
+            { cause }
+          ),
+          { code: "app_unavailable" }
+        );
+      });
+
+      if (!response.ok) {
+        throw await failure(response, "The project could not be deleted");
+      }
+
+      const { chatIds } = await response.json();
+      const deleted = new Set(chatIds);
+
+      setProjects((previous) =>
+        previous.filter((item) => item._id !== projectId)
+      );
+      setChats((previous) =>
+        previous.filter((chat) => !deleted.has(chat._id))
+      );
+      closeDeletedChats((chatId) => deleted.has(chatId));
+
+      return deleted.size;
+    } catch (error) {
+      // Show what there really is, also when it failed halfway.
+      await loadChats()
+        .then((left) => {
+          const ids = new Set(left.map((chat) => chat._id));
+
+          closeDeletedChats((chatId) => !ids.has(chatId));
+        })
+        .catch(() => {});
+
+      throw error;
+    }
+  }, [failure, loadChats, closeDeletedChats]);
 
   // ==========================================
   // INITIAL LOAD

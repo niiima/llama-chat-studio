@@ -25,6 +25,7 @@ A self-hosted chat app for local language models. It runs on **Next.js** and **R
 
 - Projects group chats and have an icon, a color and shared instructions. In the sidebar each project opens to show its chats, above the chats without a project.
 - Pin, rename, archive, delete, or move a chat to a project.
+- Deleting a project deletes its chats too. The app first says how many there are and asks for the project's name.
 - Chats are grouped by date. `Ctrl+K` (`Cmd+K` on a Mac) searches their titles and every message, and opens a chat at the message it found.
 - Import your chats from Claude. See [Import from Claude](#import-from-claude).
 - Back up all chats and projects as one file, and restore them from it. See [Backup and restore](#backup-and-restore).
@@ -134,7 +135,7 @@ Browser ── Next.js API routes ──┬── MongoDB    chats, messages, pr
 | `/api/chats/:chatId` | GET, PATCH, DELETE | Read, change or delete a chat |
 | `/api/chats/:chatId/messages` | GET, POST | Read or save messages. `replaceFrom` first removes that message and all later ones |
 | `/api/projects` | GET, POST | List or create projects |
-| `/api/projects/:projectId` | PATCH, DELETE | Change or delete a project. Its chats are kept |
+| `/api/projects/:projectId` | PATCH, DELETE | Change a project, or delete it with its chats. DELETE needs `{ name, chatCount }`: its name, and how many chats it has |
 | `/api/generate-chat-completion` | POST, GET, DELETE | Start, follow or stop the answer of a chat |
 | `/api/files` | POST | Read the text in a PDF or text file. Nothing is saved |
 | `/api/vision` | GET | Which models can see images |
@@ -169,7 +170,7 @@ A message can have up to 10 files. They are saved inside the chat, so backups in
 **Restore** reads such a file and adds the chats and projects that are missing. That includes ones you deleted after the backup. It never changes or removes what you have now, which means:
 
 - To go back to an older version of a chat, delete the chat first, then restore.
-- If you deleted a project but kept its chats, restoring brings the project back without them. Move them to it again.
+- If you deleted a project, restoring brings it back with the chats that were in it.
 
 It also works on another computer or with an empty database.
 

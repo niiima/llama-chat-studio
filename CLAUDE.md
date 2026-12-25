@@ -29,6 +29,7 @@ Do not build in this folder while its dev server is running: both write to `.nex
 - `lib/files/`: images are shrunk in the browser, and `/api/files` reads the text of PDFs and text files. Both are saved in `files` of a message, see `fileRules.js`. `buildMessages.js` adds them to the prompt and cuts long ones. `pdfLines.js` puts Persian and Arabic lines in reading order.
 - `lib/llama/vision.js` asks llama.cpp which models can see images.
 - `lib/db/sendError.js` answers failed chat and project requests, with a code when MongoDB cannot be reached. `components/ConnectionProblem.js` shows that.
+- `lib/projects/deleteProject.js` deletes a project with its chats, and `projectDeletion.js` checks what the person confirmed, in the browser and on the server.
 - `lib/backup/` makes and restores backups. It copies documents as they are, so new schema fields need no change there.
 - `lib/claude/` imports a claude.ai export. The browser reads the ZIP and converts the chats, and `importChats.js` saves them on the server. `source` on a chat or project prevents duplicates. The export format is not documented by Anthropic.
 - `lib/chat/searchPattern.js` makes the pattern for searching titles in the browser and messages in MongoDB. It treats Persian and Arabic letters alike.
