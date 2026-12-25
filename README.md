@@ -135,7 +135,7 @@ Browser ── Next.js API routes ──┬── MongoDB    chats, messages, pr
 | `/api/chats/:chatId/messages` | GET, POST | Read or save messages. `replaceFrom` first removes that message and all later ones |
 | `/api/projects` | GET, POST | List or create projects |
 | `/api/projects/:projectId` | PATCH, DELETE | Change or delete a project. Its chats are kept |
-| `/api/generate-chat-completion` | POST | Stream an answer |
+| `/api/generate-chat-completion` | POST, GET, DELETE | Start, follow or stop the answer of a chat |
 | `/api/files` | POST | Read the text in a PDF or text file. Nothing is saved |
 | `/api/vision` | GET | Which models can see images |
 | `/api/import/claude` | POST | Add chats and projects that were read from a Claude export |
@@ -144,10 +144,14 @@ Browser ── Next.js API routes ──┬── MongoDB    chats, messages, pr
 The answer is a stream with one JSON object per line:
 
 ```json
+{"type":"start","job":{"type":"answer"},"reasoning":"","content":""}
 {"type":"reasoning","content":"The user wants"}
 {"type":"content","content":"Hello"}
-{"type":"done","content":""}
+{"type":"saved","message":{},"chat":{}}
+{"type":"done","notice":null}
 ```
+
+The server saves the answer, so it is not lost when the page is reloaded or closed. `GET` with `?chatId=` follows an answer that is being written, and `DELETE` stops it.
 
 ## Files
 

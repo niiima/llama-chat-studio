@@ -10,6 +10,7 @@ import {
   isModelName,
   MAX_NAME_LENGTH,
   MODEL_NAME_PROBLEM,
+  toEngine,
 } from "../lib/llama/server";
 import { responseError } from "../lib/responseError";
 
@@ -20,8 +21,8 @@ const EMPTY = { key: "", name: "", maxTokens: "" };
 
 /*
  * The default model server, and the models: adds them from a server or
- * by hand, and removes added ones. onAdded: gets the key of a new
- * model. Mounted only while open.
+ * by hand, and removes added ones. onAdded: gets the engine of a
+ * new model. Mounted only while open.
  */
 export default function SettingsDialog({ onAdded, onClose }) {
   const { engines, addModel, removeModel } = useContext(ChatContext);
@@ -111,7 +112,7 @@ export default function SettingsDialog({ onAdded, onClose }) {
     run(async () => {
       const model = await addModel(fields);
 
-      onAdded?.(model.key);
+      onAdded?.(toEngine(model));
       setByHand(null);
     });
 

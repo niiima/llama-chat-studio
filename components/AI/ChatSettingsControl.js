@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import {
   LevaPanel,
@@ -6,97 +6,81 @@ import {
   useCreateStore,
 } from "leva";
 
-// Saved with each chat.
-const SAVED_KEYS = [
-  "max_response_tokens",
-  "temperature",
-  "top_p",
-  "top_k",
-  "frequency_penalty",
-  "presence_penalty",
-];
+import {
+  defaultsOf,
+  settingsOf,
+} from "../../lib/chat/generationSettings";
 
 // The generation settings of one chat. They are kept while not shown.
 export default function ChatSettingsControl({ pane, isShown }) {
-  const { chat, engine, setAIState } = pane;
+  const { chat, engine, setAIState, changeGeneration } = pane;
 
   // Without its own store, both chats would share the sliders.
   const store = useCreateStore();
 
-  const defaults = {
-    max_tokens:
-      engine?.maxTokens ?? 8192,
+  const defaults = defaultsOf(engine);
 
-    max_response_tokens:
-      engine?.max_response_tokens ?? 2048,
+  // Leva keeps the first function that it gets.
+  const changeRef = useRef(changeGeneration);
 
-    temperature:
-      engine?.temperature ?? 0.6,
+  useEffect(() => {
+    changeRef.current = changeGeneration;
+  });
 
-    top_p:
-      engine?.top_p ?? 0.95,
-
-    top_k:
-      engine?.top_k ?? 40,
-
-    frequency_penalty:
-      engine?.frequency_penalty ?? 0,
-
-    presence_penalty:
-      engine?.presence_penalty ?? 0,
-  };
+  // Only what the person changes, not what setValues below does.
+  const slider = (key, range) => ({
+    value: defaults[key],
+    ...range,
+    transient: false,
+    onChange: (value, path, { initial, fromPanel }) => {
+      if (fromPanel && !initial) changeRef.current({ [key]: value });
+    },
+  });
 
   const [values, setValues] = useControls(
     "Generation",
     () => ({
-      max_tokens: {
-        value: defaults.max_tokens,
+      max_tokens: slider("max_tokens", {
         min: 512,
         max: defaults.max_tokens,
         step: 64,
-      },
+      }),
 
-      max_response_tokens: {
-        value: defaults.max_response_tokens,
+      max_response_tokens: slider("max_response_tokens", {
         min: 128,
         max: 8192,
         step: 64,
-      },
+      }),
 
-      temperature: {
-        value: defaults.temperature,
+      temperature: slider("temperature", {
         min: 0,
         max: 2,
         step: 0.01,
-      },
+      }),
 
-      top_p: {
-        value: defaults.top_p,
+      top_p: slider("top_p", {
         min: 0,
         max: 1,
         step: 0.01,
-      },
+      }),
 
-      top_k: {
-        value: defaults.top_k,
+      top_k: slider("top_k", {
         min: 0,
         max: 100,
         step: 1,
-      },
+      }),
 
-      frequency_penalty: {
-        value: defaults.frequency_penalty,
+      frequency_penalty: slider("frequency_penalty", {
         min: -2,
         max: 2,
         step: 0.01,
-      },
+      }),
 
-      presence_penalty: {
-        value: defaults.presence_penalty,
+      presence_penalty: slider("presence_penalty", {
         min: -2,
         max: 2,
         step: 0.01,
-      },
+      }),
     }),
     { store },
     [engine?.key]
@@ -105,19 +89,7 @@ export default function ChatSettingsControl({ pane, isShown }) {
   // Opening a chat puts its saved numbers on the sliders. Another model
   // picked in the chat starts from that model's defaults.
   useEffect(() => {
-    if (!chat) return;
-
-    const chatEngine = chat.currentEngine;
-
-    if (chatEngine && chatEngine !== engine?.key) return;
-
-    const saved = Object.fromEntries(
-      SAVED_KEYS.filter((key) => chat.settings?.[key] != null).map(
-        (key) => [key, chat.settings[key]]
-      )
-    );
-
-    setValues(saved);
+    setValues(settingsOf(chat, engine));
   }, [chat?._id, engine?.key]);
 
   useEffect(() => {

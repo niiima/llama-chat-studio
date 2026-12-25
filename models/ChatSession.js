@@ -59,6 +59,13 @@ const MessageSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+
+    // Why an answer is not complete: "length", "error" or null.
+    cutOff: {
+      type: String,
+      enum: ["length", "error", null],
+      default: null,
+    },
   },
   {
     _id: true,
@@ -100,6 +107,12 @@ const ChatSettingsSchema = new mongoose.Schema(
     max_response_tokens: {
       type: Number,
       default: 2048,
+    },
+
+    // The context size. null: that of the model.
+    max_tokens: {
+      type: Number,
+      default: null,
     },
 
     mode: {

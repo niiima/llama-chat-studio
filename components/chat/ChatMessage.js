@@ -2,7 +2,7 @@ import { memo, useEffect, useRef, useState } from "react";
 
 import moment from "moment";
 
-import { PencilIcon, RefreshCwIcon } from "lucide-react";
+import { CircleAlertIcon, PencilIcon, RefreshCwIcon } from "lucide-react";
 
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Button } from "@/components/ui/button";
@@ -159,6 +159,11 @@ function UserMessage({
   );
 }
 
+const CUT_OFF = {
+  length: "Cut off: the answer reached the response length limit.",
+  error: "Not complete: the model server stopped before the end.",
+};
+
 // With the date, unless it was today.
 function formatTime(timestamp) {
   const time = moment(timestamp);
@@ -196,6 +201,13 @@ function AssistantMessage({
             )}
           </BubbleContent>
         </Bubble>
+
+        {CUT_OFF[message.cutOff] && (
+          <p className="m-0 flex items-center gap-1.5 text-xs text-muted-foreground">
+            <CircleAlertIcon className="size-3.5 shrink-0 text-destructive" />
+            {CUT_OFF[message.cutOff]}
+          </p>
+        )}
 
         {message._id && (
           <MessageFooter className="gap-0.5">
