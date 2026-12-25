@@ -201,7 +201,7 @@ An export holds private chats, so never add it to git.
 
 There is no sign-in: anyone who can open the app can read and delete every chat. Do not expose the app, MongoDB or llama.cpp to the internet.
 
-Chats go only to your MongoDB and llama.cpp servers. The page does load its fonts from Google Fonts.
+Chats go only to your MongoDB and llama.cpp servers. The fonts are part of the app, so the page loads nothing from other sites for them.
 
 To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
@@ -213,4 +213,4 @@ Ideas that are not built yet: chat import from apps other than Claude, Docker se
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The fonts in `public/fonts` have the SIL Open Font License, see `public/fonts/licenses`.

@@ -28,6 +28,12 @@ const GlobalStyles = createGlobalStyle`
     --app-accent: #f2b84b;
     --app-accent-soft: #f7d08a;
 
+    /* The files are in fonts.css. */
+    --app-font: 'Atkinson Hyperlegible Next', 'IRANSans', 'Vazirmatn',
+      'Segoe UI', Tahoma, sans-serif;
+    --app-font-code: 'JetBrains Mono', 'IRANSans', 'Vazirmatn',
+      Consolas, monospace;
+
     /* The side panels. UIContext sets the widths that were
        dragged, on the html element. */
     --aside-width: 340px;
@@ -52,7 +58,7 @@ body{
   margin: 0;
   padding: 0;
   overflow: hidden;
-  font-family: 'Vazirmatn', 'Segoe UI', Tahoma, sans-serif;
+  font-family: var(--app-font);
   justify-content: center;
   align-items: center;
   background: var(--app-bg);
@@ -63,14 +69,16 @@ body{
 *:after,
 *:before {
   box-sizing: border-box;
-  font-family: 'Vazirmatn', 'Segoe UI', Tahoma, sans-serif;
+  font-family: var(--app-font);
 }
 
 code,
 code *,
 pre,
 kbd {
-  font-family: 'Chivo Mono', 'Vazirmatn', Consolas, monospace;
+  font-family: var(--app-font-code);
+  /* Otherwise JetBrains Mono joins signs, such as != and =>. */
+  font-variant-ligatures: none;
 }
 
 .app-main {

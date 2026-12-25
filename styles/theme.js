@@ -60,7 +60,7 @@ const fontWeights = {
 
 const breakpoints = ["288px", "608px", "1024px", "1504px"];
 
-const fontStack = "'Chivo Mono', sans-serif;"; // "sans-serif,Comic Sans, -apple-system, BlinkMacSystemFont,";
+const fontStack = "var(--app-font)"; // "sans-serif,Comic Sans, -apple-system, BlinkMacSystemFont,";
 const fontFamilies = {
   body: fontStack,
   heading: fontStack,

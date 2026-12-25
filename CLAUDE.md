@@ -44,5 +44,6 @@ Do not build in this folder while its dev server is running: both write to `.nex
 - Tailwind runs without its global reset. shadcn parts need the `chat-ui dark` wrapper.
 - `next dev` covers the page for every `console.error`. Use `logError` for errors that the person is told about.
 - User and model text needs `dir="auto"`.
+- `styles/fonts.css` lists the fonts in `public/fonts`. IRANSans, for Persian and Arabic, is ignored by git because it may not be free to share. The app must look right without it, with Vazirmatn.
 - Files in `lib/` that tests import need the `.js` ending in their own imports. Next.js works without it, Node.js does not.
 - Lock files are ignored by git on purpose, so GitHub installs with `npm install`, not `npm ci`.

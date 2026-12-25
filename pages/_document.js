@@ -11,15 +11,12 @@ export default function Document() {
         <link rel='icon' href='/icon.svg' type='image/svg+xml' sizes='any' />
         <link rel='apple-touch-icon' href='/apple-touch-icon.png' />
         <link rel='manifest' href='/manifest.json' />
-        <link rel='preconnect' href='https://fonts.googleapis.com' />
         <link
-          rel='preconnect'
-          href='https://fonts.gstatic.com'
-          crossOrigin='true'
-        />
-        <link
-          href='https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@400;700&family=Vazirmatn:wght@200..700&display=swap'
-          rel='stylesheet'
+          rel='preload'
+          href='/fonts/atkinson-hyperlegible-next-latin.woff2'
+          as='font'
+          type='font/woff2'
+          crossOrigin='anonymous'
         />
       </Head>
       <body>

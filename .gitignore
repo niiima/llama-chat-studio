@@ -10,6 +10,9 @@ package-lock.json
 .idea
 pnpm-lock.yaml
 
+# May not be free to share
+public/fonts/IRANSans*
+
 # Backups hold private chats
 llamachat-backup-*
 

@@ -1,4 +1,5 @@
 import React from "react";
+import "../styles/fonts.css";
 import "../styles/tailwind.css";
 import "../styles/leva.css";
 import { ChatProvider } from "../context/ChatContext";
