@@ -60,6 +60,7 @@ Copy `.env.example` to `.env` and change the values if yours differ.
 | --- | --- | --- |
 | `LLAMA_CPP_URL` | Yes | Address of the default llama.cpp server, without `/v1` |
 | `MONGODB_URI` | No | Defaults to `mongodb://127.0.0.1:27017/chatAppDB` |
+| `ALLOWED_HOSTS` | No | Other names to open the app under, see [Security](#security) |
 
 ### 3. Start llama.cpp
 
@@ -198,7 +199,11 @@ An export holds private chats, so never add it to git.
 
 ## Security
 
-There is no sign-in: anyone who can open the app can read and delete every chat. Do not expose the app, MongoDB or llama.cpp to the internet.
+There is no sign-in: anyone who can open the app can read and delete every chat. So it opens only on the computer it runs on. Do not expose the app, MongoDB or llama.cpp to the internet.
+
+To use it from other devices on a network that you trust, start it with `npm start -- -H 0.0.0.0` and open the IP address of this computer. To use a name instead, such as `my-pc.local`, add it to `ALLOWED_HOSTS` in `.env`, separated by commas, and build again.
+
+An image from a website, in a message, loads only after you click it. Its address could carry text from your chat.
 
 Chats go only to your MongoDB and llama.cpp servers. The page does load its fonts from Google Fonts.
 

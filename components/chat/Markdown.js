@@ -10,6 +10,7 @@ import {
 } from "../../lib/chat/textDirection";
 
 import CopyButton from "./CopyButton";
+import RemoteImage from "./RemoteImage";
 
 const remarkPlugins = [remarkGfm];
 
@@ -82,6 +83,9 @@ const components = {
   pre: CodeBlock,
   table: Table,
   a: Link,
+  img: ({ src, alt, title }) => (
+    <RemoteImage src={src} alt={alt} title={title} />
+  ),
 };
 
 /*
