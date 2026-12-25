@@ -15,16 +15,26 @@ import { logError } from "../lib/logError";
 // Drawing every token separately is slow in long answers.
 const DRAW_INTERVAL = 50;
 
+const ANSWER_API = "/api/generate-chat-completion";
+
+const answerOf = (chatId) =>
+  `${ANSWER_API}?chatId=${encodeURIComponent(chatId)}`;
+
 /*
- * The answers. Each chat can have one at a time, and it goes on when
- * the chat leaves the screen. Two chats can be answered together: a
- * model server that does one at a time lets the second one wait.
+ * The answers. The server generates and saves them, see
+ * lib/llama/answers.js, and this shows them. So an answer goes on when
+ * the chat leaves the screen or the page is closed, and is picked up
+ * again after a reload.
+ *
+ * Each chat can have one at a time. Two chats can be answered together:
+ * a model server that does one at a time lets the second one wait.
  *
  * source, the first argument of the actions, is what usePane returns:
  * the chat, its messages, its model and its settings.
  */
 export default function useChat() {
-  const { saveMessage } = useContext(ChatContext);
+  const { saveMessage, showSavedMessage, refreshChat } =
+    useContext(ChatContext);
 
   /*
    * The answers being generated, by chat id and oldest first. They are
@@ -41,15 +51,9 @@ export default function useChat() {
   // Why there is no (complete) answer, by chat id: { text, job }
   const [notices, setNotices] = useState({});
 
-  // One AbortController for each entry in streams.
-  const controllers = useRef(new Map());
-
-  useEffect(() => {
-    const running = controllers.current;
-
-    return () =>
-      running.forEach((controller) => controller.abort());
-  }, []);
+  // For each entry in streams: { isStopped, controller }. The controller
+  // ends the reading, not the answer.
+  const readers = useRef(new Map());
 
   const setStream = (chatId, stream) =>
     setStreams((previous) => ({
@@ -123,183 +127,212 @@ export default function useChat() {
   };
 
   // ==========================================
+  // READ AN ANSWER
+  // ==========================================
+
+  const requestStop = (chatId) =>
+    fetch(answerOf(chatId), { method: "DELETE" }).catch((error) =>
+      logError("stop:", error)
+    );
+
+  // Shows an answer until it is done. Returns the last event.
+  const follow = async (chatId, response, reader) => {
+    let stream = {};
+    let drawnAt = 0;
+    let savedAnswer = null;
+
+    const draw = () => {
+      drawnAt = Date.now();
+      setStream(chatId, stream);
+    };
+
+    for await (const event of readCompletion(response)) {
+      if (event.type === "done") {
+        if (savedAnswer) showSavedMessage(chatId, savedAnswer);
+
+        return event;
+      }
+
+      if (event.type === "start") {
+        const { type, messageId, content, files } = event.job;
+
+        stream = {
+          replaceFrom: type === "answer" ? undefined : messageId,
+          edited: type === "edit" ? { content, files } : undefined,
+          reasoning: event.reasoning,
+          content: event.content,
+        };
+
+        // Stop was pressed before the server knew this answer.
+        if (reader.isStopped) requestStop(chatId);
+
+        draw();
+      } else if (event.type === "saved" && event.message.role === "user") {
+        // The edited message. Its answer is still to come.
+        showSavedMessage(chatId, event);
+
+        stream = { ...stream, replaceFrom: undefined, edited: undefined };
+
+        draw();
+      } else if (event.type === "saved") {
+        // "done" follows at once. Until then it would be there twice.
+        savedAnswer = event;
+      } else {
+        stream = {
+          ...stream,
+          [event.type]: stream[event.type] + event.content,
+        };
+
+        if (Date.now() - drawnAt >= DRAW_INTERVAL) draw();
+      }
+    }
+  };
+
+  // ==========================================
   // GENERATE
   // ==========================================
 
-  /*
-   * job:
-   *   { type: "answer" }                 answer the last message
-   *   { type: "regenerate", messageId }  replace an answer
-   *   { type: "edit", messageId, content, files }
-   *
-   * Regenerate and edit replace saved messages only once there is
-   * something to replace them with. A model server that is down
-   * must not cost the user their conversation.
-   */
-  const generate = async (
-    source,
-    job,
-    history,
-    controller
-  ) => {
+  // job: see lib/llama/answers.js.
+  const generate = async (source, job, history, reader) => {
     const { chatId } = source;
-    const engine = source.engine.key;
-    const isEdit = job.type === "edit";
-
-    // The edited message is saved when the answer starts.
-    let unsavedEdit = isEdit;
-
-    let reasoning = "";
-    let content = "";
-    let failure = null;
-    let drawnAt = 0;
-
-    const draw = () =>
-      setStream(chatId, {
-        replaceFrom:
-          job.type === "regenerate" || unsavedEdit
-            ? job.messageId
-            : undefined,
-        edited: unsavedEdit
-          ? { content: job.content, files: job.files }
-          : undefined,
-        reasoning,
-        content,
-      });
 
     setNotice(chatId, null);
-    draw();
+
+    setStream(chatId, {
+      replaceFrom: job.type === "answer" ? undefined : job.messageId,
+      edited:
+        job.type === "edit"
+          ? { content: job.content, files: job.files }
+          : undefined,
+      reasoning: "",
+      content: "",
+    });
+
+    let notice;
+    let isStarted = false;
 
     try {
-      const response = await fetch(
-        "/api/generate-chat-completion",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(buildRequest(source, history)),
-          signal: controller.signal,
-        }
-      );
-
-      for await (const event of readCompletion(response)) {
-        if (unsavedEdit) {
-          await saveMessage({
-            chatId,
-            replaceFrom: job.messageId,
-            role: "user",
-            content: job.content,
-            files: job.files,
-          });
-
-          unsavedEdit = false;
-        }
-
-        if (event.type === "reasoning") {
-          reasoning += event.content;
-        } else {
-          content += event.content;
-        }
-
-        if (Date.now() - drawnAt >= DRAW_INTERVAL) {
-          drawnAt = Date.now();
-          draw();
-        }
-      }
-    } catch (error) {
-      if (!controller.signal.aborted) {
-        logError("generate:", error);
-        failure = error;
-      }
-    }
-
-    const stopped = controller.signal.aborted;
-
-    draw();
-
-    // A broken connection must not replace a complete answer.
-    const keep =
-      content.trim() &&
-      !(failure && job.type === "regenerate");
-
-    let isSaved = false;
-
-    if (keep) {
-      try {
-        await saveMessage({
+      const response = await fetch(ANSWER_API, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ...buildRequest(source, history),
           chatId,
-          replaceFrom:
-            job.type === "regenerate"
-              ? job.messageId
-              : undefined,
-          role: "assistant",
-          content,
-          reasoning,
-          engine,
-        });
+          job,
+        }),
+        signal: reader.controller.signal,
+      });
 
-        isSaved = true;
-      } catch (error) {
-        logError("generate:", error);
-        failure = error;
-      }
+      isStarted = response.ok;
+      ({ notice } = await follow(chatId, response, reader));
+    } catch (error) {
+      if (reader.controller.signal.aborted) return;
+
+      logError("generate:", error);
+
+      notice = isStarted
+        ? {
+            text: `${error.message} Reload the page to see whether the answer was saved.`,
+            canRetry: false,
+          }
+        : {
+            text: `The answer could not be completed. ${error.message}`,
+            canRetry: true,
+          };
     }
 
-    let text = null;
-
-    if (failure) {
-      text = `The answer could not be completed. ${failure.message}`;
-    } else if (!keep && stopped) {
-      text = unsavedEdit
-        ? "Stopped before the answer started. Your edit was not saved."
-        : "Stopped before the answer started.";
-    } else if (!keep) {
-      text = reasoning
-        ? "The model used all its tokens for thinking and wrote no answer. Raise the response length or turn thinking off."
-        : "The model returned an empty answer.";
-    }
-
-    if (text) {
+    if (notice) {
       setNotice(chatId, {
-        text,
+        text: notice.text,
         // After an edit is saved, only its answer is missing.
-        job:
-          isEdit && !unsavedEdit
-            ? { type: "answer" }
-            : job,
-        // A partial answer is saved: continue with Regenerate.
-        canRetry: !isSaved,
+        job: notice.isEditSaved ? { type: "answer" } : job,
+        canRetry: notice.canRetry,
       });
     }
   };
 
   // Runs one piece of work for a chat, unless it already has some.
-  const exclusively = async ({ chatId, engine }, work) => {
-    if (controllers.current.has(chatId)) return false;
+  const exclusively = async (chatId, work) => {
+    if (readers.current.has(chatId)) return false;
 
-    if (!chatId || !engine?.key) {
-      console.error("No chat or engine");
-      return false;
-    }
+    const reader = {
+      isStopped: false,
+      controller: new AbortController(),
+    };
 
-    const controller = new AbortController();
-
-    controllers.current.set(chatId, controller);
+    readers.current.set(chatId, reader);
     setStream(chatId, null);
 
     try {
-      return await work(controller);
+      return await work(reader);
     } finally {
-      controllers.current.delete(chatId);
+      if (readers.current.get(chatId) === reader) {
+        readers.current.delete(chatId);
 
-      setStreams(({ [chatId]: done, ...others }) => others);
+        setStreams(({ [chatId]: done, ...others }) => others);
+      }
     }
   };
+
+  // Shows an answer that was already being generated.
+  const resume = (chatId) =>
+    exclusively(chatId, async (reader) => {
+      const { signal } = reader.controller;
+
+      try {
+        const response = await fetch(answerOf(chatId), { signal });
+
+        // 404: it was finished meanwhile.
+        if (response.status !== 404) {
+          const { notice } = await follow(chatId, response, reader);
+
+          if (notice) {
+            setNotice(chatId, {
+              text: notice.text,
+              canRetry: false,
+            });
+          }
+        }
+
+        // The chat may have been loaded before the answer was saved.
+        await refreshChat(chatId);
+      } catch (error) {
+        if (!signal.aborted) logError("resume:", error);
+      }
+    });
+
+  // After a reload.
+  useEffect(() => {
+    const running = readers.current;
+    let isCurrent = true;
+
+    fetch(ANSWER_API)
+      .then((response) => response.json())
+      .then(({ chatIds = [] }) => {
+        if (isCurrent) chatIds.forEach(resume);
+      })
+      // Loading the chats shows what is wrong.
+      .catch(() => {});
+
+    return () => {
+      isCurrent = false;
+      running.forEach(({ controller }) => controller.abort());
+    };
+  }, []);
 
   // ==========================================
   // ACTIONS
   // ==========================================
+
+  const canAsk = ({ chatId, engine }) => {
+    if (chatId && engine?.key) return true;
+
+    console.error("No chat or engine");
+
+    return false;
+  };
 
   /*
    * Resolves as soon as the message is saved: true, or false when
@@ -314,7 +347,12 @@ export default function useChat() {
         return;
       }
 
-      exclusively(source, async (controller) => {
+      if (!canAsk(source)) {
+        resolve(false);
+        return;
+      }
+
+      exclusively(source.chatId, async (reader) => {
         const { chatId, messages } = source;
         let saved;
 
@@ -323,7 +361,6 @@ export default function useChat() {
         try {
           saved = await saveMessage({
             chatId,
-            role: "user",
             content,
             files,
           });
@@ -344,13 +381,14 @@ export default function useChat() {
           source,
           { type: "answer" },
           [...messages, saved.message],
-          controller
+          reader
         );
       }).finally(() => resolve(false));
     });
 
   const run = (source, job) =>
-    exclusively(source, (controller) => {
+    canAsk(source) &&
+    exclusively(source.chatId, (reader) => {
       const { messages } = source;
 
       const index =
@@ -372,7 +410,7 @@ export default function useChat() {
         });
       }
 
-      return generate(source, job, history, controller);
+      return generate(source, job, history, reader);
     });
 
   const retry = (source) =>
@@ -392,8 +430,15 @@ export default function useChat() {
       files,
     });
 
-  const stop = (chatId) =>
-    controllers.current.get(chatId)?.abort();
+  // What there is of the answer is saved.
+  const stop = (chatId) => {
+    const reader = readers.current.get(chatId);
+
+    if (!reader) return;
+
+    reader.isStopped = true;
+    requestStop(chatId);
+  };
 
   const dismissNotice = (chatId) => setNotice(chatId, null);
 

@@ -2,25 +2,13 @@ import { dbConnect } from "../../../../../config/db.js";
 import ChatSession from "../../../../../models/ChatSession.js";
 import mongoose from "mongoose";
 import { sendError } from "../../../../../lib/db/sendError.js";
+import { addMessage } from "../../../../../lib/chat/addMessage.js";
 import { readFiles } from "../../../../../lib/files/fileRules.js";
 
 export const config = {
   // Images are sent as text inside the JSON.
   api: { bodyParser: { sizeLimit: "30mb" } },
 };
-
-// MongoDB takes up to 16 MB for a chat. The rest is for answers.
-const MAX_CHAT_SIZE = 15 * 1024 * 1024;
-
-const { calculateObjectSize } = mongoose.mongo.BSON;
-
-function titleFrom({ content, files }) {
-  const title = (content || files?.[0]?.name || "").replace(/\s+/g, " ").trim();
-
-  return title.length > 50
-    ? `${title.substring(0, 50)}...`
-    : title;
-}
 
 export default async function handler(req, res) {
   try {
@@ -137,102 +125,24 @@ export default async function handler(req, res) {
         });
       }
 
-      // ------------------------------------------
-      // Replace (regenerate, edit and resend)
-      //
-      // Drops the message with this id and all messages
-      // after it. Saved together with the new message, so
-      // the chat never loses messages without a replacement.
-      // ------------------------------------------
-
-      if (replaceFrom) {
-        const index = chat.messages.findIndex(
-          (message) =>
-            message._id.toString() === replaceFrom
-        );
-
-        if (index === -1) {
-          return res.status(409).json({
-            success: false,
-            message:
-              "The message to replace no longer exists",
-          });
-        }
-
-        // An automatic title follows the edited first message.
-        if (
-          role === "user" &&
-          !chat.messages
-            .slice(0, index)
-            .some((message) => message.role === "user") &&
-          chat.title ===
-            titleFrom(chat.messages[index])
-        ) {
-          chat.title = "New Chat";
-        }
-
-        chat.messages.splice(index);
-      }
-
-      // ------------------------------------------
-      // Save message
-      // ------------------------------------------
-
-      chat.messages.push({
+      const saved = await addMessage(chat, {
         role,
         content,
         files,
-        reasoning:
-          role === "assistant"
-            ? reasoning || ""
-            : "",
-        timestamp: timestamp || new Date(),
-        engine:
-          role === "assistant"
-            ? engine || null
-            : null,
+        timestamp,
+        engine,
+        reasoning,
+        replaceFrom,
       });
 
-      // ------------------------------------------
-      // First user message becomes title
-      // ------------------------------------------
-
-      if (
-        role === "user" &&
-        (!chat.title || chat.title === "New Chat")
-      ) {
-        chat.title = titleFrom({ content, files });
-      }
-
-      chat.updatedAt = new Date();
-
-      if (
-        files.length &&
-        calculateObjectSize(chat.toObject()) > MAX_CHAT_SIZE
-      ) {
-        return res.status(413).json({
+      if (saved.problem) {
+        return res.status(saved.status).json({
           success: false,
-          message:
-            "This chat has no room for more files. Send them in a new chat.",
+          message: saved.problem,
         });
       }
 
-      await chat.save();
-
-      const savedMessage =
-        chat.messages[chat.messages.length - 1];
-
-      return res.status(201).json({
-        success: true,
-        message: savedMessage,
-        chat: {
-          _id: chat._id.toString(),
-          title: chat.title,
-          currentEngine: chat.currentEngine,
-          updatedAt: chat.updatedAt,
-          messagesCount: chat.messages.length,
-        },
-      });
+      return res.status(201).json({ success: true, ...saved });
     }
 
     return res.status(405).json({

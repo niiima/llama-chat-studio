@@ -486,46 +486,87 @@ export function ChatProvider({ children }) {
   // ==========================================
 
   /*
-   * chatId: where to save. An answer belongs to the chat it was
-   * asked in, also when another chat is open by the time it is done.
-   *
-   * replaceFrom: id of a message to drop, with everything after it,
-   * before the new message is added.
+   * Shows what the API saved: { message, chat }. With replaceFrom, it
+   * took the place of that message and everything after it.
+   */
+  const showSavedMessage = useCallback(
+    (chatId, { message, chat: details, replaceFrom }) => {
+      updateOpenChat(chatId, (pane) => {
+        const index = replaceFrom
+          ? pane.messages.findIndex(
+              (item) => item._id === replaceFrom
+            )
+          : -1;
+
+        const kept =
+          index === -1
+            ? pane.messages
+            : pane.messages.slice(0, index);
+
+        return {
+          ...pane,
+          messages: [
+            ...kept.filter((item) => item._id !== message._id),
+            message,
+          ],
+        };
+      });
+
+      // The title may have changed after the first user message.
+      setChats((previous) =>
+        previous.map((chat) =>
+          chat._id === chatId ? { ...chat, ...details } : chat
+        )
+      );
+
+      mergeOpenChat(chatId, details);
+    },
+    [updateOpenChat, mergeOpenChat]
+  );
+
+  // Loads an open chat again, after changes that the page did not see.
+  const refreshChat = useCallback(
+    async (chatId) => {
+      if (!paneOfChat(panesRef.current, chatId)) return;
+
+      const response = await fetch(`/api/chats/${chatId}`);
+
+      if (!response.ok) {
+        throw await failure(response, "Failed to load conversation");
+      }
+
+      const { chat } = await response.json();
+
+      updateOpenChat(chatId, () => ({
+        chatId,
+        chat,
+        messages: chat.messages || [],
+        isLoading: false,
+      }));
+    },
+    [failure, updateOpenChat]
+  );
+
+  /*
+   * Saves a message of the user. The server saves the answers, see
+   * lib/llama/answers.js.
    */
   const saveMessage = useCallback(
     async ({
       chatId,
-      replaceFrom,
-      role,
       content,
       files,
-      timestamp,
-      reasoning = "",
-      engine,
     }) => {
       if (!chatId) {
         throw new Error("A message needs a chat");
       }
 
       const body = {
-        role,
+        role: "user",
         content,
         files,
-        timestamp:
-          timestamp || new Date().toISOString(),
-        reasoning:
-          role === "assistant"
-            ? reasoning
-            : "",
-        replaceFrom,
+        timestamp: new Date().toISOString(),
       };
-
-      /*
-       * Engine is only sent for assistant messages.
-       */
-      if (role === "assistant") {
-        body.engine = engine;
-      }
 
       const response = await fetch(
         `/api/chats/${chatId}/messages`,
@@ -544,53 +585,11 @@ export function ChatProvider({ children }) {
 
       const data = await response.json();
 
-      if (data.message) {
-        updateOpenChat(chatId, (pane) => {
-          const index = replaceFrom
-            ? pane.messages.findIndex(
-                (item) => item._id === replaceFrom
-              )
-            : -1;
-
-          const kept =
-            index === -1
-              ? pane.messages
-              : pane.messages.slice(0, index);
-
-          return {
-            ...pane,
-            messages: [
-              ...kept.filter(
-                (item) => item._id !== data.message._id
-              ),
-              data.message,
-            ],
-          };
-        });
-      }
-
-      /*
-       * The API may have changed the title after the
-       * first user message.
-       */
-      if (data.chat) {
-        setChats((previous) =>
-          previous.map((chat) =>
-            chat._id === chatId
-              ? {
-                  ...chat,
-                  ...data.chat,
-                }
-              : chat
-          )
-        );
-
-        mergeOpenChat(chatId, data.chat);
-      }
+      showSavedMessage(chatId, data);
 
       return data;
     },
-    [failure, updateOpenChat, mergeOpenChat]
+    [failure, showSavedMessage]
   );
 
   // ==========================================
@@ -662,8 +661,9 @@ export function ChatProvider({ children }) {
   // UPDATE CURRENT ENGINE
   // ==========================================
 
+  // settings: saved together with the model.
   const updateCurrentEngine = useCallback(
-    async (chatId, engine) => {
+    async (chatId, engine, settings) => {
       if (!chatId) return;
 
       const currentEngine =
@@ -684,6 +684,7 @@ export function ChatProvider({ children }) {
           },
           body: JSON.stringify({
             currentEngine,
+            settings,
           }),
         }
       );
@@ -944,6 +945,8 @@ export function ChatProvider({ children }) {
       createChat,
       deleteChat,
       saveMessage,
+      showSavedMessage,
+      refreshChat,
 
       updateChatSettings,
       updateCurrentEngine,
@@ -973,6 +976,8 @@ export function ChatProvider({ children }) {
       createChat,
       deleteChat,
       saveMessage,
+      showSavedMessage,
+      refreshChat,
       updateChatSettings,
       updateCurrentEngine,
       updateChatDetails,

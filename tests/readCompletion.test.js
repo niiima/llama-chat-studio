@@ -23,10 +23,13 @@ async function read(response) {
 
 const line = (event) => `${JSON.stringify(event)}\n`;
 
+const done = { type: "done", notice: null };
+
 test("lines and letters can be split across chunks", async () => {
   const answer = [
     { type: "reasoning", content: "hmm" },
     { type: "content", content: "سلام 👋" },
+    done,
   ];
 
   const all = bytes(answer.map(line).join(""));
@@ -36,22 +39,29 @@ test("lines and letters can be split across chunks", async () => {
 });
 
 test("the last line does not need a line break", async () => {
-  const event = { type: "content", content: "end" };
-
-  assert.deepEqual(await read(streamOf(bytes(JSON.stringify(event)))), [event]);
+  assert.deepEqual(await read(streamOf(bytes(JSON.stringify(done)))), [done]);
 });
 
-test("nothing is read after done, and empty events are left out", async () => {
+test("nothing is read after done", async () => {
   const kept = { type: "content", content: "kept" };
 
   const body = [
-    { type: "content", content: "" },
     kept,
-    { type: "done" },
+    done,
     { type: "content", content: "late" },
   ];
 
-  assert.deepEqual(await read(streamOf(bytes(body.map(line).join("")))), [kept]);
+  assert.deepEqual(await read(streamOf(bytes(body.map(line).join("")))), [
+    kept,
+    done,
+  ]);
+});
+
+test("an answer without done has lost its connection", async () => {
+  await assert.rejects(
+    read(streamOf(bytes(line({ type: "content", content: "half" })))),
+    { message: "The connection to the app was lost." }
+  );
 });
 
 test("a failed request throws the message of the server", async () => {

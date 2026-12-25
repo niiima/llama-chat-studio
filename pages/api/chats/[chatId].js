@@ -55,10 +55,7 @@ export default async function handler(req, res) {
 
       const update = {};
 
-      // A new title, pin, project or archiving does not make an old chat recent.
-      if (body.currentEngine || body.settings) {
-        update.updatedAt = new Date();
-      }
+      // updatedAt stays: only a new message makes an old chat recent.
 
       // ------------------------------------------
       // Title
@@ -121,22 +118,12 @@ export default async function handler(req, res) {
         body.settings &&
         typeof body.settings === "object"
       ) {
-        const existingChat =
-          await ChatSession.findById(chatId);
-
-        if (!existingChat) {
-          return res.status(404).json({
-            success: false,
-            message: "Chat not found",
-          });
+        // One by one, so that two changes at once are both saved.
+        for (const [key, value] of Object.entries(body.settings)) {
+          if (ChatSession.schema.path("settings").schema.path(key)) {
+            update[`settings.${key}`] = value;
+          }
         }
-
-        update.settings = {
-          ...(existingChat.settings?.toObject?.() ||
-            existingChat.settings ||
-            {}),
-          ...body.settings,
-        };
       }
 
       const chat =
@@ -148,6 +135,8 @@ export default async function handler(req, res) {
           {
             returnDocument: "after",
             runValidators: true,
+            // They can hold megabytes of images, and have not changed.
+            projection: { messages: 0 },
           }
         ).lean();
 

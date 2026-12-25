@@ -1,9 +1,13 @@
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 
 import { AISettings } from "../model/model";
 
 import ChatContext from "../context/ChatContext";
+import { defaultsOf } from "../lib/chat/generationSettings";
 import { logError } from "../lib/logError";
+
+// A slider changes many times while it is dragged.
+const SAVE_DELAY = 300;
 
 /*
  * One of the chats on screen, with the model and the AI settings that
@@ -67,11 +71,59 @@ export default function usePane(paneId) {
     }
   };
 
-  const changeEngine = async (key) => {
+  // Generation settings that are not saved yet: { chatId, settings, timer }.
+  const unsaved = useRef(null);
+
+  const saveGeneration = () => {
+    if (!unsaved.current) return;
+
+    const { chatId: changedChat, settings, timer } = unsaved.current;
+
+    clearTimeout(timer);
+    unsaved.current = null;
+
+    updateChatSettings(changedChat, settings).catch((error) =>
+      logError("Failed to save generation settings:", error)
+    );
+  };
+
+  const changeGeneration = (settings) => {
+    if (!chatId) return;
+
+    if (unsaved.current?.chatId !== chatId) saveGeneration();
+
+    clearTimeout(unsaved.current?.timer);
+
+    unsaved.current = {
+      chatId,
+      settings: { ...unsaved.current?.settings, ...settings },
+      timer: setTimeout(saveGeneration, SAVE_DELAY),
+    };
+  };
+
+  // Gets a key, or an engine that was only just added. The new model
+  // starts from its own defaults.
+  const changeEngine = async (picked) => {
+    const next =
+      typeof picked === "string"
+        ? engines.find((item) => item.key === picked)
+        : picked;
+
+    if (!next) return;
+
+    const { key } = next;
+
+    if (key === engine.key && key === chat?.currentEngine) return;
+
+    if (unsaved.current?.chatId === chatId) {
+      clearTimeout(unsaved.current.timer);
+      unsaved.current = null;
+    }
+
     setEngineKey(key);
 
     try {
-      await updateCurrentEngine(chatId, key);
+      await updateCurrentEngine(chatId, key, defaultsOf(next));
     } catch (error) {
       logError("Failed to update current engine:", error);
     }
@@ -104,6 +156,7 @@ export default function usePane(paneId) {
 
     AIstate,
     setAIState,
+    changeGeneration,
     changeMode,
     changeAct,
 
