@@ -13,6 +13,7 @@ import {
   watchAnswer,
 } from "../../lib/llama/answers";
 import { serverOfModel } from "../../lib/llama/serverOfModel";
+import { streamFitted } from "../../lib/llama/streamFitted";
 import { canSeeImages, loadVision } from "../../lib/llama/vision";
 
 const hasImages = (message) =>
@@ -42,7 +43,7 @@ function sendAnswer(res, answer) {
   res.on("close", unwatch);
 }
 
-// What the model server gets, or { problem }.
+// What generate() needs to ask the model server, or { problem }.
 async function readRequest(body) {
   const { chatId, job, messages, max_context, ...rest } = body;
 
@@ -61,16 +62,21 @@ async function readRequest(body) {
 
   return {
     serverUrl,
+    stream: streamFitted,
     payload: {
-      messages: buildMessages({
-        messages,
-        maxContext: max_context,
-        maxReply: body.max_tokens,
-        seesImages,
-      }),
-      ...rest,
-      stream: true,
-      chat_template_kwargs: { ...(body.chat_template_kwargs || {}) },
+      maxContext: max_context ?? undefined,
+      messagesFor: (maxContext) =>
+        buildMessages({
+          messages,
+          maxContext,
+          maxReply: body.max_tokens,
+          seesImages,
+        }),
+      payload: {
+        ...rest,
+        stream: true,
+        chat_template_kwargs: { ...(body.chat_template_kwargs || {}) },
+      },
     },
   };
 }
