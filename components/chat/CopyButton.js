@@ -16,7 +16,11 @@ async function copy(text) {
   area.value = text;
   area.style.position = "fixed";
   area.style.opacity = "0";
-  document.body.append(area);
+
+  // An open dialog takes the focus back from anything outside it.
+  const dialog = document.activeElement?.closest("[role=dialog]");
+
+  (dialog || document.body).append(area);
   area.select();
 
   const copied = document.execCommand("copy");

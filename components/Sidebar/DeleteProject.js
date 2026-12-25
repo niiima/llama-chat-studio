@@ -4,6 +4,8 @@ import { Dialog } from "radix-ui";
 
 import { Button } from "@/components/ui/button";
 
+import CopyButton from "../chat/CopyButton";
+
 import {
   countChats,
   isProjectName,
@@ -11,7 +13,7 @@ import {
 
 /*
  * Asks before a project is deleted with its chats. When it has any, its
- * name must be typed.
+ * name must be typed or pasted.
  *
  * chats: all of them, also the archived ones.
  */
@@ -73,21 +75,31 @@ export default function DeleteProject({
       </div>
 
       {count > 0 && (
-        <label className="flex flex-col gap-1.5 text-sm font-medium">
-          Type the name of the project to confirm
+        <div className="flex flex-col gap-1.5 text-sm font-medium">
+          <p id="delete-project-label" className="break-words">
+            To confirm, type or paste{" "}
+            {/* The quotes are not selected, so they are not copied. */}
+            <span className="text-destructive">
+              <span className="select-none">&quot;</span>
+              <bdi className="select-all">{project.name}</bdi>
+              <span className="select-none">&quot;</span>
+            </span>{" "}
+            <CopyButton text={project.name} label="Copy project name" />
+          </p>
+
           <input
             type="text"
+            aria-labelledby="delete-project-label"
             dir="auto"
             autoFocus
             autoComplete="off"
             spellCheck={false}
             disabled={busy}
-            placeholder={project.name}
             value={typed}
             onChange={(event) => setTyped(event.target.value)}
             className="h-9 rounded-lg border border-input bg-background px-2.5 text-sm font-normal outline-none focus-visible:border-ring"
           />
-        </label>
+        </div>
       )}
 
       {error && (
