@@ -5,6 +5,9 @@
  * IRANSans is for Persian and Arabic letters only. It may not be
  * free to share, so git ignores it: put IRANSans-web.woff in public/fonts
  * to use it. Without that file, Vazirmatn shows those letters.
+ *
+ * Both look bigger than Atkinson at the same font size, so size-adjust
+ * makes them smaller, everywhere in the app.
  */
 
 @font-face {
@@ -47,6 +50,7 @@
 @font-face {
   font-family: "IRANSans";
   src: url("/fonts/IRANSans-web.woff") format("woff");
+  size-adjust: 88%;
   font-weight: 400;
   font-display: swap;
   unicode-range:
@@ -56,6 +60,7 @@
 @font-face {
   font-family: "Vazirmatn";
   src: url("/fonts/vazirmatn-arabic.woff2") format("woff2");
+  size-adjust: 94%;
   font-weight: 100 900;
   font-display: swap;
   unicode-range:
